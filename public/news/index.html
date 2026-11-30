@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><meta name="description" content="Shivasha Live News — a global directory of trusted newsrooms and official live channels.">
+<title>Shivasha Live News</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--muted:#9aabc2;--line:#26364d;--accent:#60a5fa;--white:#f4f7fb}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0b1220,#101b2d 55%,#0c1524);color:var(--white);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:26px max(20px,calc((100% - 1120px)/2));border-bottom:1px solid var(--line);background:#0b1220dd;position:sticky;top:0;z-index:2;backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;gap:12px}.mark{background:#2563eb;border-radius:13px;padding:9px 12px;font-weight:900;font-size:20px}.brand h1{font-size:21px;margin:0}.sub{color:var(--muted);font-size:12px}
+main{max-width:1120px;margin:auto;padding:26px 20px 60px}.hero{padding:24px;border:1px solid var(--line);border-radius:20px;background:radial-gradient(circle at 90% 0,#1d3b65 0,transparent 42%),var(--panel)}
+h2{margin:0 0 8px;font-size:25px}.hero p{color:var(--muted);margin:0 0 18px}.stats{display:flex;gap:10px;flex-wrap:wrap}.pill{border:1px solid #35506e;border-radius:999px;padding:5px 10px;color:#c8dcf5;font-size:12px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}.tools input,.tools select{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:12px;color:var(--white);font:inherit}.tools input{flex:1;min-width:190px}.tools select{min-width:155px}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:26px 0 12px}.section-head h3{margin:0;font-size:18px}.section-head small{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.card{border:1px solid var(--line);background:#121d2d;border-radius:15px;padding:15px;display:flex;flex-direction:column;min-height:150px}.card-top{display:flex;justify-content:space-between;gap:8px}.card h4{margin:0;font-size:16px}.country{color:var(--muted);font-size:12px}.tag{font-size:10px;color:#bfdbfe;background:#1d3554;padding:3px 7px;border-radius:20px;height:max-content}.card p{color:var(--muted);font-size:12px;margin:10px 0 14px;flex:1}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions a,.quick a{color:#dbeafe;text-decoration:none;border:1px solid #35506e;border-radius:9px;padding:7px 10px;font-size:12px}.actions a.primary{background:#1d4ed8;border-color:#1d4ed8;color:white}
+.quick{display:flex;gap:8px;flex-wrap:wrap}.notice{border-left:3px solid #60a5fa;padding:10px 13px;background:#14243a;color:#b8c8dc;border-radius:0 10px 10px 0;font-size:12px;margin-top:22px}
+footer{max-width:1120px;margin:auto;padding:0 20px 28px;color:var(--muted);font-size:12px}
+.empty{color:var(--muted);padding:20px;border:1px dashed var(--line);border-radius:12px;grid-column:1/-1}
+@media(max-width:600px){header{position:static}.hero{padding:19px}h2{font-size:22px}.section-head{align-items:start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="mark">S</div><div><h1>Shivasha Live News</h1><div class="sub">WORLD NEWS • OFFICIAL CHANNEL DIRECTORY</div></div></div></header>
+<main>
+<section class="hero"><h2>News from around the world</h2><p>Explore trusted international and regional newsrooms. Open official websites, live pages and verified channel destinations.</p><div class="stats"><span class="pill">🌍 Global directory</span><span class="pill">📺 Official live destinations</span><span class="pill">🔎 Search by channel or country</span><span class="pill">📱 Mobile friendly</span></div></section>
+<div class="section-head"><h3>Quick news searches</h3><small>Opens current results in a new tab</small></div>
+<div class="quick">
+<a href="https://news.google.com/" target="_blank" rel="noopener">Google News</a>
+<a href="https://news.google.com/topstories?hl=en-IN&gl=IN&ceid=IN:en" target="_blank" rel="noopener">India Top Stories</a>
+<a href="https://www.reuters.com/world/" target="_blank" rel="noopener">Reuters World</a>
+<a href="https://apnews.com/world-news" target="_blank" rel="noopener">AP World</a>
+<a href="https://www.bbc.com/news" target="_blank" rel="noopener">BBC News</a>
+</div>
+<div class="tools"><input id="search" type="search" placeholder="Search channel, country or region…" aria-label="Search channels"><select id="region" aria-label="Filter by region"><option value="">All regions</option><option>South Asia</option><option>East Asia</option><option>Middle East</option><option>Europe</option><option>North America</option><option>Latin America</option><option>Africa</option><option>Oceania</option><option>Global</option></select><select id="kind" aria-label="Filter by type"><option value="">All types</option><option>Public broadcaster</option><option>International news</option><option>Private broadcaster</option><option>News agency</option></select></div>
+<div class="section-head"><h3>World channel directory</h3><small id="count" aria-live="polite"></small></div>
+<div class="grid" id="channels"></div>
+<div class="notice"><strong>Coverage note:</strong> No public directory can guarantee every channel worldwide. This starter catalogue is curated and expandable. Live video is linked only to official destinations; availability, region restrictions, registration and broadcast rights are controlled by each publisher. Shivasha does not rebroadcast or host copyrighted TV streams.</div>
+</main>
+<footer>© Shivasha Live News · Independent directory, not affiliated with listed broadcasters. Channel names and trademarks belong to their owners. Suggest additions through the project repository.</footer>
+<script>
+const data=[
+["BBC News","United Kingdom","Europe","International news","https://www.bbc.com/news","https://www.youtube.com/@BBCNews/live"],
+["Sky News","United Kingdom","Europe","Private broadcaster","https://news.sky.com/","https://www.youtube.com/@SkyNews/live"],
+["Channel 4 News","United Kingdom","Europe","Private broadcaster","https://www.channel4.com/news","https://www.youtube.com/@Channel4News/live"],
+["Reuters","Global","Global","News agency","https://www.reuters.com/","https://www.youtube.com/@Reuters/live"],
+["Associated Press","United States","North America","News agency","https://apnews.com/","https://www.youtube.com/@AssociatedPress/live"],
+["CNN","United States","North America","International news","https://www.cnn.com/","https://www.youtube.com/@CNN/live"],
+["ABC News","United States","North America","Private broadcaster","https://abcnews.go.com/","https://www.youtube.com/@ABCNews/live"],
+["CBS News","United States","North America","Private broadcaster","https://www.cbsnews.com/","https://www.youtube.com/@CBSNews/live"],
+["NBC News","United States","North America","Private broadcaster","https://www.nbcnews.com/","https://www.youtube.com/@NBCNews/live"],
+["PBS NewsHour","United States","North America","Public broadcaster","https://www.pbs.org/newshour/","https://www.youtube.com/@PBSNewsHour/live"],
+["Al Jazeera English","Qatar","Middle East","International news","https://www.aljazeera.com/","https://www.youtube.com/@aljazeeraenglish/live"],
+["Al Arabiya","Saudi Arabia / UAE","Middle East","Private broadcaster","https://english.alarabiya.net/","https://www.youtube.com/@alarabiyachannel/live"],
+["TRT World","Türkiye","Europe","International news","https://www.trtworld.com/","https://www.youtube.com/@trtworld/live"],
+["France 24","France","Europe","International news","https://www.france24.com/en/","https://www.youtube.com/@FRANCE24/live"],
+["Deutsche Welle","Germany","Europe","Public broadcaster","https://www.dw.com/","https://www.youtube.com/@dwnews/live"],
+["Euronews","European Union","Europe","International news","https://www.euronews.com/","https://www.youtube.com/@euronews/live"],
+["Sky TG24","Italy","Europe","Private broadcaster","https://tg24.sky.it/","https://www.youtube.com/@SkyTG24/live"],
+["NHK World-Japan","Japan","East Asia","Public broadcaster","https://www3.nhk.or.jp/nhkworld/","https://www.youtube.com/@NHKWORLDJAPAN/live"],
+["CNA","Singapore","East Asia","International news","https://www.channelnewsasia.com/","https://www.youtube.com/@channelnewsasia/live"],
+["CGTN","China","East Asia","International news","https://www.cgtn.com/","https://www.youtube.com/@cgtn/live"],
+["KBS World","South Korea","East Asia","Public broadcaster","https://world.kbs.co.kr/","https://www.youtube.com/@kbsworldtv/live"],
+["ABC News Australia","Australia","Oceania","Public broadcaster","https://www.abc.net.au/news/","https://www.youtube.com/@abcnewsaustralia/live"],
+["SABC News","South Africa","Africa","Public broadcaster","https://www.sabcnews.com/","https://www.youtube.com/@SABCNewsOnline/live"],
+["Africanews","Pan-African","Africa","International news","https://www.africanews.com/","https://www.youtube.com/@africanews/live"],
+["Channels Television","Nigeria","Africa","Private broadcaster","https://www.channelstv.com/","https://www.youtube.com/@ChannelsTelevision/live"],
+["France 24 Afrique","Pan-African","Africa","International news","https://www.france24.com/en/africa/","https://www.youtube.com/@FRANCE24/live"],
+["TeleSUR","Latin America","Latin America","International news","https://www.telesurenglish.net/","https://www.youtube.com/@teleSURenglish/live"],
+["CBC News","Canada","North America","Public broadcaster","https://www.cbc.ca/news","https://www.youtube.com/@CBCNews/live"],
+["DW Español","Germany / Spanish","Europe","International news","https://www.dw.com/es/","https://www.youtube.com/@dwespanol/live"],
+["DD News","India","South Asia","Public broadcaster","https://ddnews.gov.in/","https://www.youtube.com/@DDNewsOfficial/live"],
+["Sansad TV","India","South Asia","Public broadcaster","https://sansadtv.nic.in/","https://www.youtube.com/@SansadTV/live"],
+["Aaj Tak","India","South Asia","Private broadcaster","https://www.aajtak.in/","https://www.youtube.com/@AajTak/live"],
+["NDTV","India","South Asia","Private broadcaster","https://www.ndtv.com/","https://www.youtube.com/@NDTV/live"],
+["India Today","India","South Asia","Private broadcaster","https://www.indiatoday.in/","https://www.youtube.com/@IndiaToday/live"],
+["News18 India","India","South Asia","Private broadcaster","https://www.news18.com/","https://www.youtube.com/@News18India/live"],
+["The Hindu","India","South Asia","News agency","https://www.thehindu.com/","https://www.youtube.com/@thehindu/live"],
+["WION","India","South Asia","International news","https://www.wionews.com/","https://www.youtube.com/@WION/live"],
+["ARY News","Pakistan","South Asia","Private broadcaster","https://arynews.tv/","https://www.youtube.com/@ARYNews/live"],
+["Geo News","Pakistan","South Asia","Private broadcaster","https://www.geo.tv/","https://www.youtube.com/@GeoNews/live"],
+["Dawn","Pakistan","South Asia","News agency","https://www.dawn.com/","https://www.youtube.com/@DawnNewsEnglish/live"],
+["The Daily Star","Bangladesh","South Asia","News agency","https://www.thedailystar.net/","https://www.youtube.com/@TheDailyStarNews/live"],
+["PTV World","Pakistan","South Asia","Public broadcaster","https://ptv.com.pk/","https://www.youtube.com/@PTVNewsOfficial/live"],
+["The Kathmandu Post","Nepal","South Asia","News agency","https://kathmandupost.com/","https://www.youtube.com/@KantipurTVHD/live"],
+["Daily Mirror","Sri Lanka","South Asia","News agency","https://www.dailymirror.lk/","https://www.youtube.com/@AdaDerana/live"]
+];
+const el=id=>document.getElementById(id);
+function render(){const q=el("search").value.toLowerCase().trim(),r=el("region").value,k=el("kind").value;const rows=data.filter(x=>(!r||x[2]===r)&&(!k||x[3]===k)&&x.slice(0,4).join(" ").toLowerCase().includes(q));el("count").textContent=rows.length+" of "+data.length+" listed channels";el("channels").innerHTML=rows.length?rows.map(x=>'<article class="card"><div class="card-top"><div><h4>'+x[0]+'</h4><div class="country">'+x[1]+' · '+x[2]+'</div></div><span class="tag">'+x[3]+'</span></div><p>Official newsroom and publisher destination.</p><div class="actions"><a class="primary" href="'+x[4]+'" target="_blank" rel="noopener">News website ↗</a><a href="'+x[5]+'" target="_blank" rel="noopener">Live / video ↗</a></div></article>').join(""):'<div class="empty">No channels match your search. Try another name or region.</div>'}
+["search","region","kind"].forEach(id=>el(id).addEventListener(id==="search"?"input":"change",render));render();
+</script>
+</body></html>
