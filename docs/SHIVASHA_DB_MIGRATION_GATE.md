@@ -16,6 +16,7 @@ Shivasha SQL is the supported query interface for bounded, parameterized reads a
 - Corrective change on the current PR branch: the FinanceEntry Mongoose model and MongoDB-backed finance read/write handlers have been removed. Both `/finance/ledger` and `/finance/entries` now return HTTP 503 with `SHIVASHA_DB_NOT_READY`; finance data is not silently written to MongoDB while the Shivasha DB gateway is unavailable.
 - The Finance UI still calls the Business OS API. Until the authenticated Shivasha DB adapter is implemented, its finance endpoints fail closed and no new journal entries can be posted.
 - Cloud PR #3 contains the initial Shivasha DB API v1, Shivasha SQL v0.1, signed user-context enforcement, and CIAM token-verification helper modules.
+- Cloud PR #3 now also defines `business.business_records` and `business.finance_journal` schemas, journal-replayed unique indexes, balanced double-entry validation, owner-scoped idempotency, and DB-level append-only Finance enforcement. These are schema/API foundations only; no Business service credential or live gateway is configured.
 - Cloud PR #3 is still Draft and unmerged. Its documented server binding is loopback-only. Keycloak verification and CIAM membership lookup are not yet wired into a live gateway request path.
 - The current DB SQL implementation is a bounded prototype, not a general ACID database or production multi-node service.
 
@@ -24,7 +25,7 @@ Shivasha SQL is the supported query interface for bounded, parameterized reads a
 1. Complete and review the Cloud DB service contract and service credential scopes.
 2. Wire a trusted Cloud/CIAM gateway that verifies the end-user access token, checks active Business app membership, and signs the short-lived DB user context. Never trust user ID, app slug, or role supplied by the browser.
 3. Add and test the Business database schemas and collection allowlists in Shivasha DB. The Business service must have access only to the Business database and approved collections/operations.
-4. Add a server-side Business persistence adapter that calls only the versioned internal DB API. Keep DB service credentials and context-signing secrets server-side.
+4. Add a server-side Business persistence adapter that calls only the versioned internal DB API. Keep DB service credentials and context-signing secrets server-side. The adapter must receive a verified Keycloak subject and app membership from the trusted CIAM gateway; do not sign the current local app user ID as a substitute.
 5. Add contract/integration tests for CRUD, SQL, idempotency, account isolation, cross-app denial, expired/forged context, duplicate keys, unavailable DB, and recovery. Add route tests proving finance endpoints return the fail-closed 503 response until the adapter is ready.
 6. Migrate Business Platform data additively with counts, checksums, and reconciliation. Preserve source records and rollback until verification is complete.
 7. Replace the legacy Mongoose persistence for Business Platform and Finance only after parity and migration tests pass. Do not silently fall back to browser localStorage or another database when Shivasha DB is unavailable.
@@ -37,7 +38,7 @@ Shivasha SQL is the supported query interface for bounded, parameterized reads a
 - Corrections use reversal entries; no update/delete endpoint is exposed for posted journal entries.
 - Ledger summaries are derived from the full journal history and reconciled against the returned entries.
 - Interim safeguard: no FinanceEntry Mongoose model, MongoDB index, or MongoDB-backed finance route remains on this PR branch.
-- Final acceptance: finance reads/writes must use the authenticated Shivasha DB adapter; the current 503 is a temporary safety block, not a completed integration.
+- Final acceptance: finance reads/writes must use the authenticated Shivasha DB adapter and the `business.finance_journal` schema; the current 503 is a temporary safety block, not a completed integration.
 
 ## Merge and release gate
 
