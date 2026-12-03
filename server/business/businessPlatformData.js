@@ -183,6 +183,36 @@ export function sanitizeInventoryMovement(item) {
   };
 }
 
+export function validateInventoryMovements(movements = []) {
+  const balances = new Map();
+  const ordered = (Array.isArray(movements) ? movements : []).slice().sort((a, b) =>
+    Date.parse(a?.movedAt || a?.createdAt || 0) - Date.parse(b?.movedAt || b?.createdAt || 0)
+  );
+  for (const movement of ordered) {
+    if (!isRecord(movement)) return false;
+    const key = [cleanText(movement.vehicle, 120), cleanText(movement.variant, 120), cleanText(movement.fuel, 40)].join("|").toLowerCase();
+    const row = balances.get(key) || { onHand: 0, reserved: 0 };
+    const quantity = Math.floor(cleanNumber(movement.quantity));
+    if (movement.type === "Purchase" || movement.type === "Return") row.onHand += quantity;
+    else if (movement.type === "Reservation") {
+      if (quantity > row.onHand - row.reserved) return false;
+      row.reserved += quantity;
+    } else if (movement.type === "Reservation Release") {
+      if (quantity > row.reserved) return false;
+      row.reserved -= quantity;
+    } else if (movement.type === "Delivery") {
+      if (quantity > row.reserved || quantity > row.onHand) return false;
+      row.reserved -= quantity;
+      row.onHand -= quantity;
+    } else if (movement.type === "Adjustment") {
+      if (row.onHand + quantity < row.reserved || row.onHand + quantity < 0) return false;
+      row.onHand += quantity;
+    } else return false;
+    balances.set(key, row);
+  }
+  return true;
+}
+
 export function buildInventoryBalances(movements = []) {
   const balances = new Map();
   for (const movement of (Array.isArray(movements) ? movements : []).slice().sort((a, b) => Date.parse(a?.movedAt || a?.createdAt || 0) - Date.parse(b?.movedAt || b?.createdAt || 0))) {
