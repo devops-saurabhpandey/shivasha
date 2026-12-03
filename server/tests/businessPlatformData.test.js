@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildBusinessMetrics, sanitizeBrokerage, sanitizeBusinessLead, sanitizeSupplierOffer, sanitizeVehicleDemand } from "../business/businessPlatformData.js";
+import { buildBusinessMetrics, sanitizeBrokerage, sanitizeBusinessLead, sanitizeCollection, sanitizeSupplierOffer, sanitizeVehicleDemand } from "../business/businessPlatformData.js";
 
 test("sanitizeBusinessLead keeps legacy CRM fields and adds safe follow-up and consent fields", () => {
   const lead = sanitizeBusinessLead({
@@ -100,4 +100,16 @@ test("sanitizeBrokerage calculates percentage commission on the server-side basi
   assert.equal(brokerage.amount, 12000);
   assert.equal(brokerage.payer, "Supplier");
   assert.equal(sanitizeBrokerage({ type: "fixed", rate: 2500, basisAmount: 800000 }).amount, 2500);
+});
+
+test("sanitizeCollection requires a positive receipt and normalizes receipt metadata", () => {
+  const receipt = sanitizeCollection({
+    id: 12, customer: "Buyer", employee: "Sales Rep", amount: "12500",
+    mode: "UPI", reference: "UTR-123", collectedAt: "2026-12-03"
+  });
+  assert.equal(receipt.amount, 12500);
+  assert.equal(receipt.employee, "Sales Rep");
+  assert.equal(receipt.mode, "UPI");
+  assert.equal(receipt.collectedAt, "2026-12-03T00:00:00.000Z");
+  assert.equal(sanitizeCollection({ customer: "Buyer", amount: 0 }), null);
 });
