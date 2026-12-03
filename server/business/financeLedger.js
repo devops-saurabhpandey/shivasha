@@ -2,7 +2,7 @@ const PAYMENT_MODES = ["Cash", "UPI", "Bank Transfer", "Card", "Cheque", "Other"
 const TRANSACTION_TYPES = [
   "Sales Invoice", "Customer Receipt", "Supplier Bill", "Supplier Payment",
   "Operating Expense", "Brokerage Income", "Brokerage Expense",
-  "Brokerage Received", "Brokerage Paid", "Bank Transfer", "Sales Refund", "Purchase Return"
+  "Brokerage Received", "Brokerage Paid", "Bank Transfer", "Sales Refund", "Purchase Return", "Opening Balance"
 ];
 
 const cleanText = (value, max = 160) => typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -35,6 +35,7 @@ export function buildFinanceJournal(input = {}) {
       break;
     case "Sales Refund": debitAccount = "Sales Returns"; creditAccount = liquid; break;
     case "Purchase Return": debitAccount = "Accounts Payable"; creditAccount = "Inventory Asset"; break;
+    case "Opening Balance": debitAccount = liquid; creditAccount = "Opening Balance Equity"; break;
     default: return null;
   }
 
