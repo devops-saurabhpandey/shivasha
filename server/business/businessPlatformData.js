@@ -69,3 +69,40 @@ export function buildBusinessMetrics(data = {}, now = new Date()) {
     }
   };
 }
+
+export function sanitizeVehicleDemand(item) {
+  if (!isRecord(item) || !cleanText(item.customer, 120) || !cleanText(item.vehicle, 120)) return null;
+  return {
+    id: cleanId(item.id), customer: cleanText(item.customer, 120), phone: cleanText(item.phone, 40),
+    vehicle: cleanText(item.vehicle, 120), variant: cleanText(item.variant, 120), fuel: cleanText(item.fuel, 40),
+    quantity: Math.max(1, Math.floor(cleanNumber(item.quantity) || 1)), budget: Math.max(0, cleanNumber(item.budget)),
+    location: cleanText(item.location, 160), requiredBy: cleanIsoDate(item.requiredBy),
+    status: cleanText(item.status, 40) || "Open", createdAt: cleanIsoDate(item.createdAt)
+  };
+}
+
+export function sanitizeSupplierOffer(item) {
+  if (!isRecord(item) || !cleanText(item.supplier, 120) || !cleanText(item.vehicle, 120) || cleanNumber(item.price) <= 0) return null;
+  return {
+    id: cleanId(item.id), supplier: cleanText(item.supplier, 120), phone: cleanText(item.phone, 40),
+    vehicle: cleanText(item.vehicle, 120), variant: cleanText(item.variant, 120), fuel: cleanText(item.fuel, 40),
+    quantity: Math.max(1, Math.floor(cleanNumber(item.quantity) || 1)), price: cleanNumber(item.price),
+    location: cleanText(item.location, 160), validUntil: cleanIsoDate(item.validUntil),
+    status: cleanText(item.status, 40) || "Available", createdAt: cleanIsoDate(item.createdAt)
+  };
+}
+
+export function sanitizeBrokerage(item) {
+  if (!isRecord(item)) return null;
+  const type = item.type === "percentage" ? "percentage" : "fixed";
+  const rate = Math.max(0, cleanNumber(item.rate));
+  const basisAmount = Math.max(0, cleanNumber(item.basisAmount));
+  const amount = type === "percentage" ? Math.round(basisAmount * rate) / 100 : rate;
+  const status = ["Due", "Earned", "Paid", "Cancelled"].includes(item.status) ? item.status : "Due";
+  return {
+    id: cleanId(item.id), dealId: cleanId(item.dealId), broker: cleanText(item.broker, 120),
+    payer: ["Customer", "Supplier", "Both", "Company"].includes(item.payer) ? item.payer : "Company",
+    type, rate, basisAmount, amount, status,
+    createdAt: cleanIsoDate(item.createdAt), paidAt: cleanIsoDate(item.paidAt)
+  };
+}
