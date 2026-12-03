@@ -144,7 +144,7 @@ test("sanitizePurchase calculates total landed purchase cost and caps paid amoun
   const purchase = sanitizePurchase({ supplier: "Dealer", vehicle: "SUV", quantity: 2, unitCost: 500000, taxAmount: 18000, freight: 2000, paidAmount: 900000 });
   assert.equal(purchase.totalCost, 1020000);
   assert.equal(purchase.paidAmount, 900000);
-  assert.equal(purchase.status, "Unpaid");
+  assert.equal(purchase.status, "Part Paid");
   assert.equal(sanitizePurchase({ supplier: "Dealer", vehicle: "SUV", quantity: 0, unitCost: 10 }), null);
 });
 
