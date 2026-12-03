@@ -45,3 +45,24 @@ Shivasha SQL is the supported query interface for bounded, parameterized reads a
 PR #76 must remain Draft until the Finance module and the rest of the Business Platform persistence covered by this work use the authenticated Shivasha DB boundary, all relevant CI and contract tests pass on the latest heads, and the migration/rollback plan is reviewed.
 
 No PR is merged, no production database is changed, and no deployment is performed by this document.
+
+
+## Verified authentication blocker — Dec 3, 2026
+
+The current Business OS authentication middleware is not yet a Keycloak/CIAM access-token boundary:
+
+- `server/middleware/auth.js` obtains the existing app token through `getRequestAuthToken(req)`, verifies it with the local `JWT_SECRET`, and assigns the decoded local claims to `req.user`.
+- It then loads the local Mongoose `User` by `req.user.id` and checks the local moderation flag. This proves only the existing local app session; it does not verify a Keycloak RS256 signature, Keycloak issuer/audience, `azp` client mapping, immutable Keycloak `sub`, or active Business membership in CIAM.
+- `server/routes/businessPlatform.js` applies this local `requireAuth` middleware to all Business Platform routes and scopes the legacy record by `req.user.id`. That local ID must not be copied into the DB user context as if it were a Keycloak subject.
+- The Cloud gateway accepts a Bearer Keycloak access token, verifies it against configured JWKS/issuer/audience/client mapping, checks active CIAM membership, and only then signs the short-lived DB context. The gateway's expected identity is the Keycloak `sub`, not the local MongoDB user ID.
+
+Therefore, a Business DB adapter cannot safely be wired to the current `req.user` object. The next integration prerequisite is a reviewed server-side SSO/session bridge that exposes a verified Keycloak access token (or a separately verified, short-lived assertion with equivalent claims) to the Business API without trusting browser-supplied identity fields. Until that exists and the private CIAM endpoint/configuration is live, keep Finance fail-closed and do not route CRM/MIS writes through a fabricated identity. Existing CRM/MIS records remain in the legacy store and must be preserved for the later additive migration.
+
+### Authentication bridge acceptance tests
+
+- Local legacy JWT alone is insufficient to authorize Shivasha DB access.
+- Missing, expired, wrong-issuer, wrong-audience, wrong-client, or invalid-signature Keycloak token is denied.
+- A token whose `azp` maps to Social, Edutech, or Enterprise cannot access Business data.
+- Missing, pending, suspended, or unavailable CIAM membership is denied.
+- The DB context subject equals the verified Keycloak `sub`; it is never copied from `req.user.id` or a request body.
+- The service credential remains server-side and is scoped only to the Business database and approved operations.
