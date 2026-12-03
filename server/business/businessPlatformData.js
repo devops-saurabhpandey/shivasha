@@ -165,7 +165,7 @@ export function sanitizePurchase(item) {
     vehicle: cleanText(item.vehicle, 120), variant: cleanText(item.variant, 120), fuel: cleanText(item.fuel, 40),
     quantity, unitCost, taxAmount, freight, totalCost: quantity * unitCost + taxAmount + freight,
     paidAmount: Math.min(quantity * unitCost + taxAmount + freight, Math.max(0, cleanNumber(item.paidAmount))),
-    status: item.status === "Paid" ? "Paid" : item.status === "Part Paid" ? "Part Paid" : "Unpaid",
+    status: cleanNumber(item.paidAmount) >= quantity * unitCost + taxAmount + freight ? "Paid" : cleanNumber(item.paidAmount) > 0 ? "Part Paid" : "Unpaid",
     createdAt: cleanIsoDate(item.createdAt)
   };
 }
@@ -174,7 +174,7 @@ export function sanitizeInventoryMovement(item) {
   if (!isRecord(item) || !cleanText(item.vehicle, 120)) return null;
   const type = ["Purchase", "Reservation", "Reservation Release", "Delivery", "Return", "Adjustment"].includes(item.type) ? item.type : "";
   const quantity = Math.floor(cleanNumber(item.quantity));
-  if (!type || quantity === 0 || (type !== "Adjustment" && quantity < 1)) return null;
+  if (!type || quantity === 0 || Math.abs(quantity) > 10000 || (type !== "Adjustment" && quantity < 1)) return null;
   return {
     id: cleanId(item.id), purchaseId: cleanId(item.purchaseId), dealId: cleanId(item.dealId),
     vehicle: cleanText(item.vehicle, 120), variant: cleanText(item.variant, 120), fuel: cleanText(item.fuel, 40),
@@ -185,7 +185,7 @@ export function sanitizeInventoryMovement(item) {
 
 export function buildInventoryBalances(movements = []) {
   const balances = new Map();
-  for (const movement of Array.isArray(movements) ? movements : []) {
+  for (const movement of (Array.isArray(movements) ? movements : []).slice().sort((a, b) => Date.parse(a?.movedAt || a?.createdAt || 0) - Date.parse(b?.movedAt || b?.createdAt || 0))) {
     if (!isRecord(movement)) continue;
     const key = [cleanText(movement.vehicle, 120), cleanText(movement.variant, 120), cleanText(movement.fuel, 40)].join("|").toLowerCase();
     const row = balances.get(key) || { vehicle: cleanText(movement.vehicle, 120), variant: cleanText(movement.variant, 120), fuel: cleanText(movement.fuel, 40), onHand: 0, reserved: 0 };
