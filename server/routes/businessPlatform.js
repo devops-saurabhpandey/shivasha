@@ -1,6 +1,7 @@
 import express from "express";
 import mongoose from "mongoose";
 import { requireAuth } from "../middleware/auth.js";
+import { sanitizeFinanceEntry, summarizeFinanceLedger } from "../business/financeLedger.js";
 import { buildBusinessMetrics, sanitizeBrokerage, sanitizeBusinessLead, sanitizeCollection, sanitizeCustomer, sanitizeDealer, sanitizeExpense, sanitizeInventoryMovement, sanitizePurchase, sanitizeSupplierOffer, sanitizeVehicleDemand, validateInventoryMovements } from "../business/businessPlatformData.js";
 
 const router = express.Router();
@@ -12,6 +13,22 @@ const schema = new mongoose.Schema({
 }, { timestamps: true, minimize: false });
 const Record = mongoose.models.ShivashaBusinessPlatformData || mongoose.model("ShivashaBusinessPlatformData", schema);
 
+const financeEntrySchema = new mongoose.Schema({
+  owner: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+  idempotencyKey: { type: String, required: true },
+  transactionId: { type: String, required: true },
+  date: { type: Date, required: true },
+  type: { type: String, required: true },
+  amount: { type: Number, required: true, min: 0.01 },
+  mode: { type: String, required: true },
+  counterparty: { type: String, default: "" },
+  reference: { type: String, default: "" },
+  memo: { type: String, default: "" },
+  entries: { type: [new mongoose.Schema({ account: String, debit: Number, credit: Number }, { _id: false })], required: true }
+}, { timestamps: true, minimize: false });
+financeEntrySchema.index({ owner: 1, idempotencyKey: 1 }, { unique: true });
+const FinanceEntry = mongoose.models.ShivashaFinanceEntry || mongoose.model("ShivashaFinanceEntry", financeEntrySchema);
+
 const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const cleanText = (value, max = 200) => typeof value === "string" ? value.trim().slice(0, max) : "";
 const cleanNumber = value => {
@@ -20,6 +37,28 @@ const cleanNumber = value => {
   return Number.isFinite(number) ? number : 0;
 };
 const cleanId = value => typeof value === "string" || (typeof value === "number" && Number.isFinite(value)) ? value : "";
+
+router.get("/finance/ledger", async (req, res, next) => {
+  try {
+    const entries = await FinanceEntry.find({ owner: req.user.id }).sort({ date: -1, createdAt: -1 }).limit(500).lean();
+    const summary = summarizeFinanceLedger(entries);
+    res.json({ entries, summary, immutable: true, note: "Journal entries are append-only through this API; corrections require reversal and replacement entries." });
+  } catch (error) { next(error); }
+});
+
+router.post("/finance/entries", async (req, res, next) => {
+  try {
+    const entry = sanitizeFinanceEntry(req.body || {}, req.user.id);
+    if (!entry) return res.status(400).json({ message: "Invalid finance entry. Provide a valid transaction type, positive amount, payment mode, date and unique idempotency key." });
+    try {
+      const created = await FinanceEntry.create(entry);
+      return res.status(201).json({ entry: created, saved: true });
+    } catch (error) {
+      if (error?.code === 11000) return res.status(409).json({ message: "This transaction has already been recorded. Duplicate idempotency key rejected." });
+      throw error;
+    }
+  } catch (error) { next(error); }
+});
 
 router.get("/metrics", async (req, res, next) => {
   try {
