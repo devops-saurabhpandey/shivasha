@@ -149,7 +149,7 @@ test("sanitizePurchase calculates total landed purchase cost and caps paid amoun
 });
 
 test("inventory balances derive on-hand, reserved and available quantities from movements", async () => {
-  const { buildInventoryBalances, sanitizeInventoryMovement } = await import("../business/businessPlatformData.js");
+  const { buildInventoryBalances, sanitizeInventoryMovement, validateInventoryMovements } = await import("../business/businessPlatformData.js");
   const rows = [
     sanitizeInventoryMovement({ vehicle: "SUV", type: "Purchase", quantity: 5 }),
     sanitizeInventoryMovement({ vehicle: "SUV", type: "Reservation", quantity: 2 }),
@@ -160,5 +160,7 @@ test("inventory balances derive on-hand, reserved and available quantities from 
   assert.equal(balance.onHand, 5);
   assert.equal(balance.reserved, 1);
   assert.equal(balance.available, 4);
+  assert.equal(validateInventoryMovements(rows), true);
+  assert.equal(validateInventoryMovements([sanitizeInventoryMovement({ vehicle: "SUV", type: "Reservation", quantity: 2 })]), false);
   assert.equal(sanitizeInventoryMovement({ vehicle: "SUV", type: "Purchase", quantity: 0 }), null);
 });
