@@ -1,7 +1,7 @@
 import express from "express";
 import mongoose from "mongoose";
 import { requireAuth } from "../middleware/auth.js";
-import { buildBusinessMetrics, sanitizeBusinessLead } from "../business/businessPlatformData.js";
+import { buildBusinessMetrics, sanitizeBrokerage, sanitizeBusinessLead, sanitizeSupplierOffer, sanitizeVehicleDemand } from "../business/businessPlatformData.js";
 
 const router = express.Router();
 router.use(requireAuth);
@@ -113,33 +113,15 @@ router.put("/data", async (req, res, next) => {
         message: cleanText(item.message, 1000), status: cleanText(item.status, 40), createdAt: cleanText(item.createdAt, 40)
       }))
 ,
-      vehicleDemands: (data.vehicleDemands || []).filter(isRecord).slice(0, 2000).map(item => ({
-        id: cleanId(item.id), customer: cleanText(item.customer, 120), phone: cleanText(item.phone, 40),
-        vehicle: cleanText(item.vehicle, 120), variant: cleanText(item.variant, 120), fuel: cleanText(item.fuel, 40),
-        quantity: Math.max(1, Math.floor(cleanNumber(item.quantity) || 1)), budget: Math.max(0, cleanNumber(item.budget)),
-        location: cleanText(item.location, 160), requiredBy: cleanText(item.requiredBy, 40),
-        status: cleanText(item.status, 40), createdAt: cleanText(item.createdAt, 40)
-      })),
-      supplierOffers: (data.supplierOffers || []).filter(isRecord).slice(0, 2000).map(item => ({
-        id: cleanId(item.id), supplier: cleanText(item.supplier, 120), phone: cleanText(item.phone, 40),
-        vehicle: cleanText(item.vehicle, 120), variant: cleanText(item.variant, 120), fuel: cleanText(item.fuel, 40),
-        quantity: Math.max(1, Math.floor(cleanNumber(item.quantity) || 1)), price: Math.max(0, cleanNumber(item.price)),
-        location: cleanText(item.location, 160), validUntil: cleanText(item.validUntil, 40),
-        status: cleanText(item.status, 40), createdAt: cleanText(item.createdAt, 40)
-      })),
+      vehicleDemands: (data.vehicleDemands || []).filter(isRecord).slice(0, 2000).map(sanitizeVehicleDemand).filter(Boolean),
+      supplierOffers: (data.supplierOffers || []).filter(isRecord).slice(0, 2000).map(sanitizeSupplierOffer).filter(Boolean),
       vehicleDeals: (data.vehicleDeals || []).filter(isRecord).slice(0, 2000).map(item => ({
         id: cleanId(item.id), demandId: cleanId(item.demandId), offerId: cleanId(item.offerId),
         customer: cleanText(item.customer, 120), supplier: cleanText(item.supplier, 120),
         vehicle: cleanText(item.vehicle, 120), salePrice: Math.max(0, cleanNumber(item.salePrice)),
         status: cleanText(item.status, 40), createdAt: cleanText(item.createdAt, 40)
       })),
-      brokerages: (data.brokerages || []).filter(isRecord).slice(0, 2000).map(item => ({
-        id: cleanId(item.id), dealId: cleanId(item.dealId), broker: cleanText(item.broker, 120),
-        payer: cleanText(item.payer, 40), type: item.type === "percentage" ? "percentage" : "fixed",
-        rate: Math.max(0, cleanNumber(item.rate)), basisAmount: Math.max(0, cleanNumber(item.basisAmount)),
-        amount: Math.max(0, cleanNumber(item.amount)), status: ["Due", "Earned", "Paid", "Cancelled"].includes(item.status) ? item.status : "Due",
-        createdAt: cleanText(item.createdAt, 40), paidAt: cleanText(item.paidAt, 40)
-      }))
+      brokerages: (data.brokerages || []).filter(isRecord).slice(0, 2000).map(sanitizeBrokerage).filter(Boolean)
     };
 
     const record = await Record.findOneAndUpdate(
