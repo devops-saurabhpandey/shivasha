@@ -1,7 +1,7 @@
 import express from "express";
 import mongoose from "mongoose";
 import { requireAuth } from "../middleware/auth.js";
-import { buildBusinessMetrics, sanitizeBrokerage, sanitizeBusinessLead, sanitizeCollection, sanitizeCustomer, sanitizeDealer, sanitizeExpense, sanitizeInventoryMovement, sanitizePurchase, sanitizeSupplierOffer, sanitizeVehicleDemand } from "../business/businessPlatformData.js";
+import { buildBusinessMetrics, sanitizeBrokerage, sanitizeBusinessLead, sanitizeCollection, sanitizeCustomer, sanitizeDealer, sanitizeExpense, sanitizeInventoryMovement, sanitizePurchase, sanitizeSupplierOffer, sanitizeVehicleDemand, validateInventoryMovements } from "../business/businessPlatformData.js";
 
 const router = express.Router();
 router.use(requireAuth);
@@ -131,6 +131,10 @@ router.put("/data", async (req, res, next) => {
       purchases: (data.purchases || []).filter(isRecord).slice(0, 5000).map(sanitizePurchase).filter(Boolean),
       inventoryMovements: (data.inventoryMovements || []).filter(isRecord).slice(0, 10000).map(sanitizeInventoryMovement).filter(Boolean)
     };
+
+    if (!validateInventoryMovements(safeData.inventoryMovements)) {
+      return res.status(400).json({ message: "Inventory movements would create negative stock or over-reserved quantity." });
+    }
 
     safeData.vehicleDeals = safeData.vehicleDeals.filter(item =>
       safeData.vehicleDemands.some(demand => String(demand.id) === String(item.demandId)) &&
