@@ -14,6 +14,7 @@ export function buildFinanceJournal(input = {}) {
   const amount = roundMoney(Number(input.amount));
   const mode = PAYMENT_MODES.includes(input.mode) ? input.mode : "";
   if (!type || !Number.isFinite(amount) || amount <= 0 || amount > 100000000000 || !mode) return null;
+  if (type === "Bank Transfer" && !["Cash", "Bank Transfer"].includes(mode)) return null;
 
   const liquid = cashAccount(mode);
   let debitAccount = "";
@@ -91,6 +92,8 @@ export function summarizeFinanceLedger(entries = []) {
     receivables: balance("Accounts Receivable") + balance("Brokerage Receivable"),
     payables: -balance("Accounts Payable") - balance("Brokerage Payable"),
     salesRevenue: -balance("Sales Revenue"),
+    salesReturns: balance("Sales Returns"),
+    netSalesRevenue: roundMoney(-balance("Sales Revenue") - balance("Sales Returns")),
     operatingExpenses: balance("Operating Expenses"),
     brokerageIncome: -balance("Brokerage Income"),
     brokerageExpense: balance("Brokerage Expense")
