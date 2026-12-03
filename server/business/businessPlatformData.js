@@ -106,3 +106,14 @@ export function sanitizeBrokerage(item) {
     createdAt: cleanIsoDate(item.createdAt), paidAt: cleanIsoDate(item.paidAt)
   };
 }
+
+export function sanitizeCollection(item) {
+  if (!isRecord(item) || !cleanText(item.customer, 120) || cleanNumber(item.amount) <= 0) return null;
+  return {
+    id: cleanId(item.id), customer: cleanText(item.customer, 120), employee: cleanText(item.employee, 120),
+    amount: cleanNumber(item.amount),
+    mode: ["Cash", "UPI", "Bank Transfer", "Card", "Cheque", "Other"].includes(item.mode) ? item.mode : "Other",
+    reference: cleanText(item.reference, 100), notes: cleanText(item.notes, 240),
+    collectedAt: cleanIsoDate(item.collectedAt), createdAt: cleanIsoDate(item.createdAt)
+  };
+}
