@@ -186,7 +186,7 @@ export function sanitizeInventoryMovement(item) {
 export function validateInventoryMovements(movements = []) {
   const balances = new Map();
   const ordered = (Array.isArray(movements) ? movements : []).slice().sort((a, b) =>
-    Date.parse(a?.movedAt || a?.createdAt || 0) - Date.parse(b?.movedAt || b?.createdAt || 0)
+    (Date.parse(a?.movedAt || 0) - Date.parse(b?.movedAt || 0)) || (Date.parse(a?.createdAt || 0) - Date.parse(b?.createdAt || 0))
   );
   for (const movement of ordered) {
     if (!isRecord(movement)) return false;
