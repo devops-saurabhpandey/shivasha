@@ -186,7 +186,7 @@ export function sanitizeInventoryMovement(item) {
 export function validateInventoryMovements(movements = []) {
   const balances = new Map();
   const ordered = (Array.isArray(movements) ? movements : []).slice().sort((a, b) =>
-    (Date.parse(a?.movedAt || 0) - Date.parse(b?.movedAt || 0)) || (Date.parse(a?.createdAt || 0) - Date.parse(b?.createdAt || 0))
+    ((Date.parse(a?.movedAt || a?.createdAt || "") || 0) - (Date.parse(b?.movedAt || b?.createdAt || "") || 0)) || ((Date.parse(a?.createdAt || "") || 0) - (Date.parse(b?.createdAt || "") || 0))
   );
   for (const movement of ordered) {
     if (!isRecord(movement)) return false;
@@ -215,7 +215,7 @@ export function validateInventoryMovements(movements = []) {
 
 export function buildInventoryBalances(movements = []) {
   const balances = new Map();
-  for (const movement of (Array.isArray(movements) ? movements : []).slice().sort((a, b) => Date.parse(a?.movedAt || a?.createdAt || 0) - Date.parse(b?.movedAt || b?.createdAt || 0))) {
+  for (const movement of (Array.isArray(movements) ? movements : []).slice().sort((a, b) => ((Date.parse(a?.movedAt || a?.createdAt || "") || 0) - (Date.parse(b?.movedAt || b?.createdAt || "") || 0)) || ((Date.parse(a?.createdAt || "") || 0) - (Date.parse(b?.createdAt || "") || 0)))) {
     if (!isRecord(movement)) continue;
     const key = [cleanText(movement.vehicle, 120), cleanText(movement.variant, 120), cleanText(movement.fuel, 40)].join("|").toLowerCase();
     const row = balances.get(key) || { vehicle: cleanText(movement.vehicle, 120), variant: cleanText(movement.variant, 120), fuel: cleanText(movement.fuel, 40), onHand: 0, reserved: 0 };
