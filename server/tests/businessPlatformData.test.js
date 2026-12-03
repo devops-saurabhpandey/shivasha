@@ -125,3 +125,40 @@ test("sanitizeExpense requires a positive amount and preserves category/payment 
   assert.equal(expense.spentAt, "2026-12-03T00:00:00.000Z");
   assert.equal(sanitizeExpense({ category: "Fuel", amount: 0 }), null);
 });
+
+
+test("sanitizeDealer and sanitizeCustomer keep bounded master data and consent state", async () => {
+  const { sanitizeDealer, sanitizeCustomer } = await import("../business/businessPlatformData.js");
+  const dealer = sanitizeDealer({ id: "dealer-1", name: " Main Dealer ", gstin: "abcde1234f", status: "Inactive", extra: "drop" });
+  assert.equal(dealer.name, "Main Dealer");
+  assert.equal(dealer.gstin, "ABCDE1234F");
+  assert.equal(dealer.status, "Inactive");
+  assert.equal("extra" in dealer, false);
+  const customer = sanitizeCustomer({ name: "Buyer", consentStatus: "withdrawn", optedOut: false });
+  assert.equal(customer.optedOut, true);
+  assert.equal(sanitizeCustomer({ name: "" }), null);
+});
+
+test("sanitizePurchase calculates total landed purchase cost and caps paid amount", async () => {
+  const { sanitizePurchase } = await import("../business/businessPlatformData.js");
+  const purchase = sanitizePurchase({ supplier: "Dealer", vehicle: "SUV", quantity: 2, unitCost: 500000, taxAmount: 18000, freight: 2000, paidAmount: 900000 });
+  assert.equal(purchase.totalCost, 1020000);
+  assert.equal(purchase.paidAmount, 900000);
+  assert.equal(purchase.status, "Unpaid");
+  assert.equal(sanitizePurchase({ supplier: "Dealer", vehicle: "SUV", quantity: 0, unitCost: 10 }), null);
+});
+
+test("inventory balances derive on-hand, reserved and available quantities from movements", async () => {
+  const { buildInventoryBalances, sanitizeInventoryMovement } = await import("../business/businessPlatformData.js");
+  const rows = [
+    sanitizeInventoryMovement({ vehicle: "SUV", type: "Purchase", quantity: 5 }),
+    sanitizeInventoryMovement({ vehicle: "SUV", type: "Reservation", quantity: 2 }),
+    sanitizeInventoryMovement({ vehicle: "SUV", type: "Delivery", quantity: 1 }),
+    sanitizeInventoryMovement({ vehicle: "SUV", type: "Return", quantity: 1 })
+  ];
+  const [balance] = buildInventoryBalances(rows);
+  assert.equal(balance.onHand, 5);
+  assert.equal(balance.reserved, 1);
+  assert.equal(balance.available, 4);
+  assert.equal(sanitizeInventoryMovement({ vehicle: "SUV", type: "Purchase", quantity: 0 }), null);
+});
