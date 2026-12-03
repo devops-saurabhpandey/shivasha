@@ -1,7 +1,7 @@
 import express from "express";
 import mongoose from "mongoose";
 import { requireAuth } from "../middleware/auth.js";
-import { buildBusinessMetrics, sanitizeBrokerage, sanitizeBusinessLead, sanitizeSupplierOffer, sanitizeVehicleDemand } from "../business/businessPlatformData.js";
+import { buildBusinessMetrics, sanitizeBrokerage, sanitizeBusinessLead, sanitizeCollection, sanitizeSupplierOffer, sanitizeVehicleDemand } from "../business/businessPlatformData.js";
 
 const router = express.Router();
 router.use(requireAuth);
@@ -78,12 +78,7 @@ router.put("/data", async (req, res, next) => {
 
     const safeData = {
       leads: data.leads.map(sanitizeBusinessLead),
-      collections: (data.collections || []).filter(isRecord).slice(0, 5000).map(item => ({
-        id: cleanId(item.id), customer: cleanText(item.customer, 120), employee: cleanText(item.employee, 120),
-        amount: Math.max(0, cleanNumber(item.amount)), mode: ["Cash", "UPI", "Bank Transfer", "Card", "Cheque", "Other"].includes(item.mode) ? item.mode : "Other",
-        reference: cleanText(item.reference, 100), notes: cleanText(item.notes, 240),
-        collectedAt: cleanText(item.collectedAt, 40), createdAt: cleanText(item.createdAt, 40)
-      })),
+      collections: (data.collections || []).filter(isRecord).slice(0, 5000).map(sanitizeCollection).filter(Boolean),
       campaigns: data.campaigns.map(item => ({
         id: cleanId(item.id), name: cleanText(item.name, 160), channel: cleanText(item.channel, 80),
         business: cleanText(item.business, 120), budget: cleanNumber(item.budget),
