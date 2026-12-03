@@ -1,6 +1,6 @@
 # Shivasha DB Migration Gate — Business OS
 
-Status: BLOCKED — do not merge or deploy the Business OS finance persistence in its current form.
+Status: BLOCKED — Finance writes are now fail-closed; Business Platform persistence is still awaiting Shivasha DB integration.
 
 ## Non-negotiable storage architecture
 
@@ -12,8 +12,9 @@ Shivasha SQL is the supported query interface for bounded, parameterized reads a
 
 ## Current verified state
 
-- Business OS PR #76 currently contains Mongoose models and MongoDB persistence in `server/routes/businessPlatform.js`, including the new FinanceEntry collection.
-- The Finance UI calls the Business OS API for ledger reads and writes; it does not call Shivasha DB.
+- Business OS CRM/MIS and other Business Platform records still use the legacy Mongoose/MongoDB `Record` store in `server/routes/businessPlatform.js`.
+- Corrective change on the current PR branch: the FinanceEntry Mongoose model and MongoDB-backed finance read/write handlers have been removed. Both `/finance/ledger` and `/finance/entries` now return HTTP 503 with `SHIVASHA_DB_NOT_READY`; finance data is not silently written to MongoDB while the Shivasha DB gateway is unavailable.
+- The Finance UI still calls the Business OS API. Until the authenticated Shivasha DB adapter is implemented, its finance endpoints fail closed and no new journal entries can be posted.
 - Cloud PR #3 contains the initial Shivasha DB API v1, Shivasha SQL v0.1, signed user-context enforcement, and CIAM token-verification helper modules.
 - Cloud PR #3 is still Draft and unmerged. Its documented server binding is loopback-only. Keycloak verification and CIAM membership lookup are not yet wired into a live gateway request path.
 - The current DB SQL implementation is a bounded prototype, not a general ACID database or production multi-node service.
@@ -24,7 +25,7 @@ Shivasha SQL is the supported query interface for bounded, parameterized reads a
 2. Wire a trusted Cloud/CIAM gateway that verifies the end-user access token, checks active Business app membership, and signs the short-lived DB user context. Never trust user ID, app slug, or role supplied by the browser.
 3. Add and test the Business database schemas and collection allowlists in Shivasha DB. The Business service must have access only to the Business database and approved collections/operations.
 4. Add a server-side Business persistence adapter that calls only the versioned internal DB API. Keep DB service credentials and context-signing secrets server-side.
-5. Add contract/integration tests for CRUD, SQL, idempotency, account isolation, cross-app denial, expired/forged context, duplicate keys, unavailable DB, and recovery.
+5. Add contract/integration tests for CRUD, SQL, idempotency, account isolation, cross-app denial, expired/forged context, duplicate keys, unavailable DB, and recovery. Add route tests proving finance endpoints return the fail-closed 503 response until the adapter is ready.
 6. Migrate Business Platform data additively with counts, checksums, and reconciliation. Preserve source records and rollback until verification is complete.
 7. Replace the legacy Mongoose persistence for Business Platform and Finance only after parity and migration tests pass. Do not silently fall back to browser localStorage or another database when Shivasha DB is unavailable.
 
@@ -35,7 +36,8 @@ Shivasha SQL is the supported query interface for bounded, parameterized reads a
 - All journal reads and writes are scoped to the verified subject and Business app context.
 - Corrections use reversal entries; no update/delete endpoint is exposed for posted journal entries.
 - Ledger summaries are derived from the full journal history and reconciled against the returned entries.
-- No FinanceEntry Mongoose model, MongoDB index, or Mongoose persistence route remains after migration.
+- Interim safeguard: no FinanceEntry Mongoose model, MongoDB index, or MongoDB-backed finance route remains on this PR branch.
+- Final acceptance: finance reads/writes must use the authenticated Shivasha DB adapter; the current 503 is a temporary safety block, not a completed integration.
 
 ## Merge and release gate
 
