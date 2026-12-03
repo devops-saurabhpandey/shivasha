@@ -67,7 +67,7 @@ router.put("/data", async (req, res, next) => {
   try {
     const data = req.body?.data;
     if (!isRecord(data) ||
-      !Array.isArray(data.leads) || !Array.isArray(data.campaigns) || !Array.isArray(data.sales) ||
+      !Array.isArray(data.leads) || !Array.isArray(data.campaigns) || !Array.isArray(data.sales) || (data.collections !== undefined && (!Array.isArray(data.collections) || data.collections.length > 5000 || data.collections.some(item => !isRecord(item)))) ||
       data.leads.length > 500 || data.campaigns.length > 300 || data.sales.length > 1000 ||
       [...data.leads, ...data.campaigns, ...data.sales].some(item => !isRecord(item)) ||
       ["vehicleDemands", "supplierOffers", "vehicleDeals", "brokerages"].some(key =>
@@ -78,6 +78,12 @@ router.put("/data", async (req, res, next) => {
 
     const safeData = {
       leads: data.leads.map(sanitizeBusinessLead),
+      collections: (data.collections || []).filter(isRecord).slice(0, 5000).map(item => ({
+        id: cleanId(item.id), customer: cleanText(item.customer, 120), employee: cleanText(item.employee, 120),
+        amount: Math.max(0, cleanNumber(item.amount)), mode: ["Cash", "UPI", "Bank Transfer", "Card", "Cheque", "Other"].includes(item.mode) ? item.mode : "Other",
+        reference: cleanText(item.reference, 100), notes: cleanText(item.notes, 240),
+        collectedAt: cleanText(item.collectedAt, 40), createdAt: cleanText(item.createdAt, 40)
+      })),
       campaigns: data.campaigns.map(item => ({
         id: cleanId(item.id), name: cleanText(item.name, 160), channel: cleanText(item.channel, 80),
         business: cleanText(item.business, 120), budget: cleanNumber(item.budget),
@@ -85,7 +91,8 @@ router.put("/data", async (req, res, next) => {
       })),
       sales: data.sales.map(item => ({
         id: cleanId(item.id), customer: cleanText(item.customer, 120), business: cleanText(item.business, 120),
-        amount: cleanNumber(item.amount), status: cleanText(item.status, 40),
+        amount: Math.max(0, cleanNumber(item.amount)), status: cleanText(item.status, 40),
+        employee: cleanText(item.employee, 120), reference: cleanText(item.reference, 100),
         createdAt: cleanText(item.createdAt, 40)
       })),
       workflows: (data.workflows || []).filter(isRecord).slice(0, 200).map(item => ({
