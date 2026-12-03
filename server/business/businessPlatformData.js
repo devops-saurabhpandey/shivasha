@@ -128,3 +128,74 @@ export function sanitizeExpense(item) {
     spentAt: cleanIsoDate(item.spentAt), createdAt: cleanIsoDate(item.createdAt)
   };
 }
+
+
+export function sanitizeDealer(item) {
+  if (!isRecord(item) || !cleanText(item.name, 120)) return null;
+  return {
+    id: cleanId(item.id), name: cleanText(item.name, 120), contact: cleanText(item.contact, 120),
+    phone: cleanText(item.phone, 40), email: cleanText(item.email, 254),
+    location: cleanText(item.location, 160), outlet: cleanText(item.outlet, 120),
+    gstin: cleanText(item.gstin, 20).toUpperCase(), status: item.status === "Inactive" ? "Inactive" : "Active",
+    notes: cleanText(item.notes, 240), createdAt: cleanIsoDate(item.createdAt)
+  };
+}
+
+export function sanitizeCustomer(item) {
+  if (!isRecord(item) || !cleanText(item.name, 120)) return null;
+  const consentStatus = ["unknown", "granted", "denied", "withdrawn"].includes(item.consentStatus) ? item.consentStatus : "unknown";
+  return {
+    id: cleanId(item.id), name: cleanText(item.name, 120), phone: cleanText(item.phone, 40),
+    email: cleanText(item.email, 254), address: cleanText(item.address, 240),
+    city: cleanText(item.city, 100), source: cleanText(item.source, 80),
+    consentStatus, optedOut: item.optedOut === true || ["denied", "withdrawn"].includes(consentStatus),
+    createdAt: cleanIsoDate(item.createdAt)
+  };
+}
+
+export function sanitizePurchase(item) {
+  if (!isRecord(item) || !cleanText(item.supplier, 120) || !cleanText(item.vehicle, 120) || cleanNumber(item.quantity) <= 0 || cleanNumber(item.unitCost) <= 0) return null;
+  const quantity = Math.max(1, Math.floor(cleanNumber(item.quantity)));
+  const unitCost = Math.max(0, cleanNumber(item.unitCost));
+  const taxAmount = Math.max(0, cleanNumber(item.taxAmount));
+  const freight = Math.max(0, cleanNumber(item.freight));
+  return {
+    id: cleanId(item.id), supplier: cleanText(item.supplier, 120), dealerId: cleanId(item.dealerId),
+    invoiceNumber: cleanText(item.invoiceNumber, 100), invoiceDate: cleanIsoDate(item.invoiceDate),
+    vehicle: cleanText(item.vehicle, 120), variant: cleanText(item.variant, 120), fuel: cleanText(item.fuel, 40),
+    quantity, unitCost, taxAmount, freight, totalCost: quantity * unitCost + taxAmount + freight,
+    paidAmount: Math.min(quantity * unitCost + taxAmount + freight, Math.max(0, cleanNumber(item.paidAmount))),
+    status: item.status === "Paid" ? "Paid" : item.status === "Part Paid" ? "Part Paid" : "Unpaid",
+    createdAt: cleanIsoDate(item.createdAt)
+  };
+}
+
+export function sanitizeInventoryMovement(item) {
+  if (!isRecord(item) || !cleanText(item.vehicle, 120)) return null;
+  const type = ["Purchase", "Reservation", "Reservation Release", "Delivery", "Return", "Adjustment"].includes(item.type) ? item.type : "";
+  const quantity = Math.floor(cleanNumber(item.quantity));
+  if (!type || quantity === 0 || (type !== "Adjustment" && quantity < 1)) return null;
+  return {
+    id: cleanId(item.id), purchaseId: cleanId(item.purchaseId), dealId: cleanId(item.dealId),
+    vehicle: cleanText(item.vehicle, 120), variant: cleanText(item.variant, 120), fuel: cleanText(item.fuel, 40),
+    type, quantity, reference: cleanText(item.reference, 100), notes: cleanText(item.notes, 240),
+    movedAt: cleanIsoDate(item.movedAt), createdAt: cleanIsoDate(item.createdAt)
+  };
+}
+
+export function buildInventoryBalances(movements = []) {
+  const balances = new Map();
+  for (const movement of Array.isArray(movements) ? movements : []) {
+    if (!isRecord(movement)) continue;
+    const key = [cleanText(movement.vehicle, 120), cleanText(movement.variant, 120), cleanText(movement.fuel, 40)].join("|").toLowerCase();
+    const row = balances.get(key) || { vehicle: cleanText(movement.vehicle, 120), variant: cleanText(movement.variant, 120), fuel: cleanText(movement.fuel, 40), onHand: 0, reserved: 0 };
+    const qty = Math.abs(Math.floor(cleanNumber(movement.quantity)));
+    if (movement.type === "Purchase" || movement.type === "Return") row.onHand += qty;
+    if (movement.type === "Reservation") row.reserved += qty;
+    if (movement.type === "Reservation Release") row.reserved = Math.max(0, row.reserved - qty);
+    if (movement.type === "Delivery") { row.onHand = Math.max(0, row.onHand - qty); row.reserved = Math.max(0, row.reserved - qty); }
+    if (movement.type === "Adjustment") row.onHand = Math.max(0, row.onHand + cleanNumber(movement.quantity));
+    balances.set(key, row);
+  }
+  return [...balances.values()].map(row => ({ ...row, available: Math.max(0, row.onHand - row.reserved) }));
+}
