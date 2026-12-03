@@ -40,9 +40,9 @@ const cleanId = value => typeof value === "string" || (typeof value === "number"
 
 router.get("/finance/ledger", async (req, res, next) => {
   try {
-    const entries = await FinanceEntry.find({ owner: req.user.id }).sort({ date: -1, createdAt: -1 }).limit(500).lean();
-    const summary = summarizeFinanceLedger(entries);
-    res.json({ entries, summary, immutable: true, note: "Journal entries are append-only through this API; corrections require reversal and replacement entries." });
+    const allEntries = await FinanceEntry.find({ owner: req.user.id }).sort({ date: -1, createdAt: -1 }).lean();
+    const summary = summarizeFinanceLedger(allEntries);
+    res.json({ entries: allEntries.slice(0, 500), summary, totalEntries: allEntries.length, immutable: true, note: "Journal entries are append-only through this API; corrections require reversal and replacement entries." });
   } catch (error) { next(error); }
 });
 
