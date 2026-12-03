@@ -124,6 +124,13 @@ router.put("/data", async (req, res, next) => {
       brokerages: (data.brokerages || []).filter(isRecord).slice(0, 2000).map(sanitizeBrokerage).filter(Boolean)
     };
 
+    safeData.vehicleDeals = safeData.vehicleDeals.filter(item =>
+      safeData.vehicleDemands.some(demand => String(demand.id) === String(item.demandId)) &&
+      safeData.supplierOffers.some(offer => String(offer.id) === String(item.offerId))
+    );
+    const validDealIds = new Set(safeData.vehicleDeals.map(item => String(item.id)));
+    safeData.brokerages = safeData.brokerages.filter(item => validDealIds.has(String(item.dealId)));
+
     const record = await Record.findOneAndUpdate(
       { owner: req.user.id },
       { $set: { data: safeData } },
