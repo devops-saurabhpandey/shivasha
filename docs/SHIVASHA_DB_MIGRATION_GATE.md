@@ -66,3 +66,12 @@ Therefore, a Business DB adapter cannot safely be wired to the current `req.user
 - Missing, pending, suspended, or unavailable CIAM membership is denied.
 - The DB context subject equals the verified Keycloak `sub`; it is never copied from `req.user.id` or a request body.
 - The service credential remains server-side and is scoped only to the Business database and approved operations.
+
+
+## Legacy cookie login is not Keycloak SSO
+
+A further auth review confirms that `AUTH_COOKIE_SSO=true` only places the existing locally signed `JWT_SECRET` token into the HttpOnly `shivasha_sso` cookie. The login route still authenticates against the local Mongoose User model; `requireAuth` verifies the local JWT and reloads the local user. The shared session endpoint reads local ProductMembership records. None of these steps verifies a Keycloak token or CIAM Shared Core membership.
+
+Do not treat the cookie name, the `AUTH_COOKIE_SSO` flag, the `/api/auth/session` response, or local ProductMembership as proof of Keycloak identity. The local `req.user.id` must never be substituted for Keycloak `sub`.
+
+The target OIDC Authorization Code + PKCE, opaque HttpOnly session, server-side token storage, and Cloud gateway flow is specified in [BUSINESS_OIDC_SESSION_BRIDGE.md](BUSINESS_OIDC_SESSION_BRIDGE.md). It is design-only and not implemented. CIAM PR #1 currently proposes PostgreSQL, contrary to the approved Shivasha DB-only architecture, and must be adapted before it can support this bridge.
