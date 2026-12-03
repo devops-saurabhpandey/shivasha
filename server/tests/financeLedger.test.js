@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { buildFinanceJournal, sanitizeFinanceEntry, summarizeFinanceLedger } from "../business/financeLedger.js";
 
 test("finance journal creates balanced double entries for each transaction type", () => {
-  const types = ["Sales Invoice","Customer Receipt","Supplier Bill","Supplier Payment","Operating Expense","Brokerage Income","Brokerage Expense","Brokerage Received","Brokerage Paid","Bank Transfer","Sales Refund","Purchase Return"];
+  const types = ["Sales Invoice","Customer Receipt","Supplier Bill","Supplier Payment","Operating Expense","Brokerage Income","Brokerage Expense","Brokerage Received","Brokerage Paid","Bank Transfer","Sales Refund","Purchase Return","Opening Balance"];
   for (const type of types) {
     const journal = buildFinanceJournal({ type, amount: 1234.56, mode: "Cash" });
     assert.ok(journal, type);
