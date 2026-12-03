@@ -1,7 +1,7 @@
 import express from "express";
 import mongoose from "mongoose";
 import { requireAuth } from "../middleware/auth.js";
-import { buildBusinessMetrics, sanitizeBrokerage, sanitizeBusinessLead, sanitizeCollection, sanitizeSupplierOffer, sanitizeVehicleDemand } from "../business/businessPlatformData.js";
+import { buildBusinessMetrics, sanitizeBrokerage, sanitizeBusinessLead, sanitizeCollection, sanitizeExpense, sanitizeSupplierOffer, sanitizeVehicleDemand } from "../business/businessPlatformData.js";
 
 const router = express.Router();
 router.use(requireAuth);
@@ -68,6 +68,7 @@ router.put("/data", async (req, res, next) => {
     const data = req.body?.data;
     if (!isRecord(data) ||
       !Array.isArray(data.leads) || !Array.isArray(data.campaigns) || !Array.isArray(data.sales) || (data.collections !== undefined && (!Array.isArray(data.collections) || data.collections.length > 5000 || data.collections.some(item => !isRecord(item)))) ||
+      (data.expenses !== undefined && (!Array.isArray(data.expenses) || data.expenses.length > 5000 || data.expenses.some(item => !isRecord(item))) ) ||
       data.leads.length > 500 || data.campaigns.length > 300 || data.sales.length > 1000 ||
       [...data.leads, ...data.campaigns, ...data.sales].some(item => !isRecord(item)) ||
       ["vehicleDemands", "supplierOffers", "vehicleDeals", "brokerages"].some(key =>
@@ -79,6 +80,7 @@ router.put("/data", async (req, res, next) => {
     const safeData = {
       leads: data.leads.map(sanitizeBusinessLead),
       collections: (data.collections || []).filter(isRecord).slice(0, 5000).map(sanitizeCollection).filter(Boolean),
+      expenses: (data.expenses || []).filter(isRecord).slice(0, 5000).map(sanitizeExpense).filter(Boolean),
       campaigns: data.campaigns.map(item => ({
         id: cleanId(item.id), name: cleanText(item.name, 160), channel: cleanText(item.channel, 80),
         business: cleanText(item.business, 120), budget: cleanNumber(item.budget),
