@@ -1,6 +1,7 @@
 import express from "express";
 import mongoose from "mongoose";
 import { requireAuth } from "../middleware/auth.js";
+import { buildBusinessMetrics, sanitizeBusinessLead } from "../business/businessPlatformData.js";
 
 const router = express.Router();
 router.use(requireAuth);
@@ -19,6 +20,13 @@ const cleanNumber = value => {
   return Number.isFinite(number) ? number : 0;
 };
 const cleanId = value => typeof value === "string" || (typeof value === "number" && Number.isFinite(value)) ? value : "";
+
+router.get("/metrics", async (req, res, next) => {
+  try {
+    const record = await Record.findOne({ owner: req.user.id }).select("data").lean();
+    res.json({ metrics: buildBusinessMetrics(record?.data || {}) });
+  } catch (error) { next(error); }
+});
 
 router.get("/data", async (req, res, next) => {
   try {
@@ -66,12 +74,7 @@ router.put("/data", async (req, res, next) => {
     }
 
     const safeData = {
-      leads: data.leads.map(item => ({
-        id: cleanId(item.id), name: cleanText(item.name, 120), email: cleanText(item.email, 254),
-        phone: cleanText(item.phone, 40), business: cleanText(item.business, 120),
-        source: cleanText(item.source, 80), status: cleanText(item.status, 40),
-        value: cleanNumber(item.value), createdAt: cleanText(item.createdAt, 40)
-      })),
+      leads: data.leads.map(sanitizeBusinessLead),
       campaigns: data.campaigns.map(item => ({
         id: cleanId(item.id), name: cleanText(item.name, 160), channel: cleanText(item.channel, 80),
         business: cleanText(item.business, 120), budget: cleanNumber(item.budget),
