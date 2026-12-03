@@ -117,3 +117,14 @@ export function sanitizeCollection(item) {
     collectedAt: cleanIsoDate(item.collectedAt), createdAt: cleanIsoDate(item.createdAt)
   };
 }
+
+export function sanitizeExpense(item) {
+  if (!isRecord(item) || !cleanText(item.category, 80) || cleanNumber(item.amount) <= 0) return null;
+  return {
+    id: cleanId(item.id), category: cleanText(item.category, 80), vendor: cleanText(item.vendor, 120),
+    amount: cleanNumber(item.amount),
+    mode: ["Cash", "UPI", "Bank Transfer", "Card", "Cheque", "Other"].includes(item.mode) ? item.mode : "Other",
+    reference: cleanText(item.reference, 100), notes: cleanText(item.notes, 240),
+    spentAt: cleanIsoDate(item.spentAt), createdAt: cleanIsoDate(item.createdAt)
+  };
+}
