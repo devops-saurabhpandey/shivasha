@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildBusinessMetrics, sanitizeBrokerage, sanitizeBusinessLead, sanitizeCollection, sanitizeSupplierOffer, sanitizeVehicleDemand } from "../business/businessPlatformData.js";
+import { buildBusinessMetrics, sanitizeBrokerage, sanitizeBusinessLead, sanitizeCollection, sanitizeExpense, sanitizeSupplierOffer, sanitizeVehicleDemand } from "../business/businessPlatformData.js";
 
 test("sanitizeBusinessLead keeps legacy CRM fields and adds safe follow-up and consent fields", () => {
   const lead = sanitizeBusinessLead({
@@ -112,4 +112,16 @@ test("sanitizeCollection requires a positive receipt and normalizes receipt meta
   assert.equal(receipt.mode, "UPI");
   assert.equal(receipt.collectedAt, "2026-12-03T00:00:00.000Z");
   assert.equal(sanitizeCollection({ customer: "Buyer", amount: 0 }), null);
+});
+
+test("sanitizeExpense requires a positive amount and preserves category/payment metadata", () => {
+  const expense = sanitizeExpense({
+    id: 5, category: "Fuel", vendor: "Petrol Pump", amount: "2400",
+    mode: "UPI", reference: "TXN-55", spentAt: "2026-12-03"
+  });
+  assert.equal(expense.amount, 2400);
+  assert.equal(expense.category, "Fuel");
+  assert.equal(expense.mode, "UPI");
+  assert.equal(expense.spentAt, "2026-12-03T00:00:00.000Z");
+  assert.equal(sanitizeExpense({ category: "Fuel", amount: 0 }), null);
 });
