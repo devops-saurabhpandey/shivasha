@@ -8,7 +8,7 @@ router.use(requireAuth);
 
 const schema = new mongoose.Schema({
   owner: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, unique: true, index: true },
-  data: { type: mongoose.Schema.Types.Mixed, default: () => ({ leads: [], campaigns: [], sales: [], workflows: [], workflowRuns: [], tasks: [], notifications: [], activities: [], messageDrafts: [] }) }
+  data: { type: mongoose.Schema.Types.Mixed, default: () => ({ leads: [], campaigns: [], sales: [], workflows: [], workflowRuns: [], tasks: [], notifications: [], activities: [], messageDrafts: [], vehicleDemands: [], supplierOffers: [], vehicleDeals: [], brokerages: [] }) }
 }, { timestamps: true, minimize: false });
 const Record = mongoose.models.ShivashaBusinessPlatformData || mongoose.model("ShivashaBusinessPlatformData", schema);
 
@@ -31,7 +31,7 @@ router.get("/metrics", async (req, res, next) => {
 router.get("/data", async (req, res, next) => {
   try {
     const record = await Record.findOne({ owner: req.user.id }).lean();
-    res.json({ data: { leads: [], campaigns: [], sales: [], workflows: [], workflowRuns: [], tasks: [], notifications: [], activities: [], messageDrafts: [], ...(record?.data || {}) } });
+    res.json({ data: { leads: [], campaigns: [], sales: [], workflows: [], workflowRuns: [], tasks: [], notifications: [], activities: [], messageDrafts: [], vehicleDemands: [], supplierOffers: [], vehicleDeals: [], brokerages: [], ...(record?.data || {}) } });
   } catch (error) { next(error); }
 });
 
@@ -42,7 +42,7 @@ router.post("/workflows/trigger", async (req, res, next) => {
     if (event !== "New lead created" || leadId === "") return res.status(400).json({ message: "Unsupported event or missing lead ID." });
     const record = await Record.findOne({ owner: req.user.id });
     if (!record) return res.json({ triggered: 0, runs: [] });
-    const data = { leads: [], campaigns: [], sales: [], workflows: [], workflowRuns: [], tasks: [], notifications: [], activities: [], messageDrafts: [], ...(record.data || {}) };
+    const data = { leads: [], campaigns: [], sales: [], workflows: [], workflowRuns: [], tasks: [], notifications: [], activities: [], messageDrafts: [], vehicleDemands: [], supplierOffers: [], vehicleDeals: [], brokerages: [], ...(record.data || {}) };
     const lead = data.leads.find(item => String(item.id) === String(leadId));
     if (!lead) return res.status(404).json({ message: "Lead not found in this account." });
     const matching = data.workflows.filter(item => item && item.enabled !== false && item.trigger === event);
@@ -69,7 +69,10 @@ router.put("/data", async (req, res, next) => {
     if (!isRecord(data) ||
       !Array.isArray(data.leads) || !Array.isArray(data.campaigns) || !Array.isArray(data.sales) ||
       data.leads.length > 500 || data.campaigns.length > 300 || data.sales.length > 1000 ||
-      [...data.leads, ...data.campaigns, ...data.sales].some(item => !isRecord(item))) {
+      [...data.leads, ...data.campaigns, ...data.sales].some(item => !isRecord(item)) ||
+      ["vehicleDemands", "supplierOffers", "vehicleDeals", "brokerages"].some(key =>
+        data[key] !== undefined && (!Array.isArray(data[key]) || data[key].length > 2000 || data[key].some(item => !isRecord(item)))
+      )) {
       return res.status(400).json({ message: "Invalid data or record limit exceeded." });
     }
 
@@ -108,6 +111,34 @@ router.put("/data", async (req, res, next) => {
       messageDrafts: (data.messageDrafts || []).filter(isRecord).slice(0, 500).map(item => ({
         id: cleanId(item.id), leadId: cleanId(item.leadId), leadName: cleanText(item.leadName, 120),
         message: cleanText(item.message, 1000), status: cleanText(item.status, 40), createdAt: cleanText(item.createdAt, 40)
+      }))
+,
+      vehicleDemands: (data.vehicleDemands || []).filter(isRecord).slice(0, 2000).map(item => ({
+        id: cleanId(item.id), customer: cleanText(item.customer, 120), phone: cleanText(item.phone, 40),
+        vehicle: cleanText(item.vehicle, 120), variant: cleanText(item.variant, 120), fuel: cleanText(item.fuel, 40),
+        quantity: Math.max(1, Math.floor(cleanNumber(item.quantity) || 1)), budget: Math.max(0, cleanNumber(item.budget)),
+        location: cleanText(item.location, 160), requiredBy: cleanText(item.requiredBy, 40),
+        status: cleanText(item.status, 40), createdAt: cleanText(item.createdAt, 40)
+      })),
+      supplierOffers: (data.supplierOffers || []).filter(isRecord).slice(0, 2000).map(item => ({
+        id: cleanId(item.id), supplier: cleanText(item.supplier, 120), phone: cleanText(item.phone, 40),
+        vehicle: cleanText(item.vehicle, 120), variant: cleanText(item.variant, 120), fuel: cleanText(item.fuel, 40),
+        quantity: Math.max(1, Math.floor(cleanNumber(item.quantity) || 1)), price: Math.max(0, cleanNumber(item.price)),
+        location: cleanText(item.location, 160), validUntil: cleanText(item.validUntil, 40),
+        status: cleanText(item.status, 40), createdAt: cleanText(item.createdAt, 40)
+      })),
+      vehicleDeals: (data.vehicleDeals || []).filter(isRecord).slice(0, 2000).map(item => ({
+        id: cleanId(item.id), demandId: cleanId(item.demandId), offerId: cleanId(item.offerId),
+        customer: cleanText(item.customer, 120), supplier: cleanText(item.supplier, 120),
+        vehicle: cleanText(item.vehicle, 120), salePrice: Math.max(0, cleanNumber(item.salePrice)),
+        status: cleanText(item.status, 40), createdAt: cleanText(item.createdAt, 40)
+      })),
+      brokerages: (data.brokerages || []).filter(isRecord).slice(0, 2000).map(item => ({
+        id: cleanId(item.id), dealId: cleanId(item.dealId), broker: cleanText(item.broker, 120),
+        payer: cleanText(item.payer, 40), type: item.type === "percentage" ? "percentage" : "fixed",
+        rate: Math.max(0, cleanNumber(item.rate)), basisAmount: Math.max(0, cleanNumber(item.basisAmount)),
+        amount: Math.max(0, cleanNumber(item.amount)), status: ["Due", "Earned", "Paid", "Cancelled"].includes(item.status) ? item.status : "Due",
+        createdAt: cleanText(item.createdAt, 40), paidAt: cleanText(item.paidAt, 40)
       }))
     };
 
