@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildBusinessMetrics, sanitizeBusinessLead } from "../business/businessPlatformData.js";
+import { buildBusinessMetrics, sanitizeBrokerage, sanitizeBusinessLead, sanitizeSupplierOffer, sanitizeVehicleDemand } from "../business/businessPlatformData.js";
 
 test("sanitizeBusinessLead keeps legacy CRM fields and adds safe follow-up and consent fields", () => {
   const lead = sanitizeBusinessLead({
@@ -71,4 +71,33 @@ test("buildBusinessMetrics handles missing collections", () => {
   assert.equal(metrics.conversionRate, 0);
   assert.equal(metrics.paidRevenue, 0);
   assert.equal(metrics.followUpDue, 0);
+});
+
+test("sanitizeVehicleDemand validates required customer and vehicle fields", () => {
+  const demand = sanitizeVehicleDemand({
+    id: "d-1", customer: "Buyer", vehicle: "Hatchback", quantity: "2",
+    budget: "700000", requiredBy: "2026-12-10", status: "Open"
+  });
+  assert.equal(demand.quantity, 2);
+  assert.equal(demand.budget, 700000);
+  assert.equal(sanitizeVehicleDemand({ customer: "", vehicle: "Car" }), null);
+});
+
+test("sanitizeSupplierOffer rejects missing supplier, vehicle, or positive price", () => {
+  const offer = sanitizeSupplierOffer({
+    id: "o-1", supplier: "Dealer", vehicle: "Sedan", quantity: 3, price: 950000
+  });
+  assert.equal(offer.price, 950000);
+  assert.equal(offer.quantity, 3);
+  assert.equal(sanitizeSupplierOffer({ supplier: "Dealer", vehicle: "Sedan", price: 0 }), null);
+});
+
+test("sanitizeBrokerage calculates percentage commission on the server-side basis", () => {
+  const brokerage = sanitizeBrokerage({
+    id: "b-1", dealId: "deal-1", broker: "Agent", payer: "Supplier",
+    type: "percentage", rate: 1.5, basisAmount: 800000, amount: 1, status: "Due"
+  });
+  assert.equal(brokerage.amount, 12000);
+  assert.equal(brokerage.payer, "Supplier");
+  assert.equal(sanitizeBrokerage({ type: "fixed", rate: 2500, basisAmount: 800000 }).amount, 2500);
 });
