@@ -16,6 +16,7 @@ test("finance journal rejects invalid type, mode and non-positive amount", () =>
   assert.equal(buildFinanceJournal({ type: "Random", amount: 10, mode: "Cash" }), null);
   assert.equal(buildFinanceJournal({ type: "Customer Receipt", amount: 0, mode: "Cash" }), null);
   assert.equal(buildFinanceJournal({ type: "Customer Receipt", amount: 10, mode: "Crypto" }), null);
+  assert.equal(buildFinanceJournal({ type: "Bank Transfer", amount: 10, mode: "UPI" }), null);
 });
 
 test("finance entries require an idempotency key and valid date", () => {
@@ -41,4 +42,14 @@ test("ledger summary reports cash, bank, receivables and payables from journal b
   assert.equal(summary.payables, 300);
   assert.equal(summary.totalDebits, summary.totalCredits);
   assert.equal(summary.balanced, true);
+});
+
+
+test("net sales deduct sales refunds from posted sales revenue", () => {
+  const invoice = sanitizeFinanceEntry({ type: "Sales Invoice", amount: 1000, mode: "Other", idempotencyKey: "invoice-net-1", date: "2026-12-01" }, "user-1");
+  const refund = sanitizeFinanceEntry({ type: "Sales Refund", amount: 150, mode: "Cash", idempotencyKey: "refund-net-1", date: "2026-12-02" }, "user-1");
+  const summary = summarizeFinanceLedger([invoice, refund]);
+  assert.equal(summary.salesRevenue, 1000);
+  assert.equal(summary.salesReturns, 150);
+  assert.equal(summary.netSalesRevenue, 850);
 });
