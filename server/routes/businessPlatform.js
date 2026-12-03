@@ -1,14 +1,14 @@
 import express from "express";
 import mongoose from "mongoose";
 import { requireAuth } from "../middleware/auth.js";
-import { buildBusinessMetrics, sanitizeBrokerage, sanitizeBusinessLead, sanitizeCollection, sanitizeExpense, sanitizeSupplierOffer, sanitizeVehicleDemand } from "../business/businessPlatformData.js";
+import { buildBusinessMetrics, sanitizeBrokerage, sanitizeBusinessLead, sanitizeCollection, sanitizeCustomer, sanitizeDealer, sanitizeExpense, sanitizeInventoryMovement, sanitizePurchase, sanitizeSupplierOffer, sanitizeVehicleDemand } from "../business/businessPlatformData.js";
 
 const router = express.Router();
 router.use(requireAuth);
 
 const schema = new mongoose.Schema({
   owner: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, unique: true, index: true },
-  data: { type: mongoose.Schema.Types.Mixed, default: () => ({ leads: [], campaigns: [], sales: [], workflows: [], workflowRuns: [], tasks: [], notifications: [], activities: [], messageDrafts: [], vehicleDemands: [], supplierOffers: [], vehicleDeals: [], brokerages: [] }) }
+  data: { type: mongoose.Schema.Types.Mixed, default: () => ({ leads: [], campaigns: [], sales: [], workflows: [], workflowRuns: [], tasks: [], notifications: [], activities: [], messageDrafts: [], vehicleDemands: [], supplierOffers: [], vehicleDeals: [], brokerages: [], dealers: [], customers: [], purchases: [], inventoryMovements: [] }) }
 }, { timestamps: true, minimize: false });
 const Record = mongoose.models.ShivashaBusinessPlatformData || mongoose.model("ShivashaBusinessPlatformData", schema);
 
@@ -31,7 +31,7 @@ router.get("/metrics", async (req, res, next) => {
 router.get("/data", async (req, res, next) => {
   try {
     const record = await Record.findOne({ owner: req.user.id }).lean();
-    res.json({ data: { leads: [], campaigns: [], sales: [], workflows: [], workflowRuns: [], tasks: [], notifications: [], activities: [], messageDrafts: [], vehicleDemands: [], supplierOffers: [], vehicleDeals: [], brokerages: [], ...(record?.data || {}) } });
+    res.json({ data: { leads: [], campaigns: [], sales: [], workflows: [], workflowRuns: [], tasks: [], notifications: [], activities: [], messageDrafts: [], vehicleDemands: [], supplierOffers: [], vehicleDeals: [], brokerages: [], dealers: [], customers: [], purchases: [], inventoryMovements: [], ...(record?.data || {}) } });
   } catch (error) { next(error); }
 });
 
@@ -42,7 +42,7 @@ router.post("/workflows/trigger", async (req, res, next) => {
     if (event !== "New lead created" || leadId === "") return res.status(400).json({ message: "Unsupported event or missing lead ID." });
     const record = await Record.findOne({ owner: req.user.id });
     if (!record) return res.json({ triggered: 0, runs: [] });
-    const data = { leads: [], campaigns: [], sales: [], workflows: [], workflowRuns: [], tasks: [], notifications: [], activities: [], messageDrafts: [], vehicleDemands: [], supplierOffers: [], vehicleDeals: [], brokerages: [], ...(record.data || {}) };
+    const data = { leads: [], campaigns: [], sales: [], workflows: [], workflowRuns: [], tasks: [], notifications: [], activities: [], messageDrafts: [], vehicleDemands: [], supplierOffers: [], vehicleDeals: [], brokerages: [], dealers: [], customers: [], purchases: [], inventoryMovements: [], ...(record.data || {}) };
     const lead = data.leads.find(item => String(item.id) === String(leadId));
     if (!lead) return res.status(404).json({ message: "Lead not found in this account." });
     const matching = data.workflows.filter(item => item && item.enabled !== false && item.trigger === event);
@@ -71,7 +71,7 @@ router.put("/data", async (req, res, next) => {
       (data.expenses !== undefined && (!Array.isArray(data.expenses) || data.expenses.length > 5000 || data.expenses.some(item => !isRecord(item))) ) ||
       data.leads.length > 500 || data.campaigns.length > 300 || data.sales.length > 1000 ||
       [...data.leads, ...data.campaigns, ...data.sales].some(item => !isRecord(item)) ||
-      ["vehicleDemands", "supplierOffers", "vehicleDeals", "brokerages"].some(key =>
+      ["vehicleDemands", "supplierOffers", "vehicleDeals", "brokerages", "dealers", "customers", "purchases", "inventoryMovements"].some(key =>
         data[key] !== undefined && (!Array.isArray(data[key]) || data[key].length > 2000 || data[key].some(item => !isRecord(item)))
       )) {
       return res.status(400).json({ message: "Invalid data or record limit exceeded." });
@@ -125,7 +125,11 @@ router.put("/data", async (req, res, next) => {
         vehicle: cleanText(item.vehicle, 120), salePrice: Math.max(0, cleanNumber(item.salePrice)),
         status: cleanText(item.status, 40), createdAt: cleanText(item.createdAt, 40)
       })),
-      brokerages: (data.brokerages || []).filter(isRecord).slice(0, 2000).map(sanitizeBrokerage).filter(Boolean)
+      brokerages: (data.brokerages || []).filter(isRecord).slice(0, 2000).map(sanitizeBrokerage).filter(Boolean),
+      dealers: (data.dealers || []).filter(isRecord).slice(0, 2000).map(sanitizeDealer).filter(Boolean),
+      customers: (data.customers || []).filter(isRecord).slice(0, 5000).map(sanitizeCustomer).filter(Boolean),
+      purchases: (data.purchases || []).filter(isRecord).slice(0, 5000).map(sanitizePurchase).filter(Boolean),
+      inventoryMovements: (data.inventoryMovements || []).filter(isRecord).slice(0, 10000).map(sanitizeInventoryMovement).filter(Boolean)
     };
 
     safeData.vehicleDeals = safeData.vehicleDeals.filter(item =>
