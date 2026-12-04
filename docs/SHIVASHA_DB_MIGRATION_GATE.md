@@ -86,6 +86,13 @@ The target OIDC Authorization Code + PKCE, opaque HttpOnly session, server-side 
 - The only safe current behavior is to keep Finance endpoints fail-closed and preserve CRM/MIS source records until the verified OIDC bridge and Shivasha DB adapter are implemented.
 
 
+## Business CRM/MIS write safety gate — Dec 4, 2026
+
+- Added an interim fail-closed guard ahead of the legacy `POST /workflows/trigger` and `PUT /data` handlers. Both return HTTP 503 with `SHIVASHA_DB_NOT_READY` until the verified Keycloak/CIAM identity bridge and authenticated Shivasha DB adapter exist.
+- This prevents new CRM/MIS, demand/supply, brokerage, dealer/customer, purchase, inventory, workflow and related Business Platform data from being written to the legacy MongoDB store through these aggregate endpoints.
+- Existing legacy records are preserved and the existing read endpoints remain available for inspection/export. They are still legacy reads, not Shivasha DB-backed reads; do not describe the Business Platform as migrated.
+- Added router regression tests for both blocked write endpoints. The gate is temporary and intentionally makes these write operations unavailable rather than silently persisting to a non-Shivasha database.
+
 ## Finance route safety regression tests — Dec 4, 2026
 
 - Added `server/routes/businessPlatformFinanceGate.test.js` to inspect the mounted Business Platform router and invoke both Finance handlers directly.
