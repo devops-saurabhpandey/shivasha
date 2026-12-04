@@ -35,7 +35,9 @@ router.get("/session", requireAuth, async (req, res) => {
       identity: { id: String(user._id), name: user.name, email: user.email, avatarUrl: user.avatarUrl || "" },
       applications: buildSharedSession(memberships),
       authMethod: req.authMethod || "bearer",
-      sharedCore: { identity: true, api: true, database: true }
+      identitySource: "legacy-local-user",
+      membershipSource: "legacy-product-membership",
+      sharedCore: { identity: true, api: true, database: false }
     });
   } catch {
     return res.status(503).json({ message: "Shared session could not be loaded" });
