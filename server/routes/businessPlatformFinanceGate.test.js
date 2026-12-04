@@ -59,3 +59,11 @@ test("CRM/MIS data writes are blocked and do not fall back to MongoDB", () => {
   assert.equal(response.payload.code, "SHIVASHA_DB_NOT_READY");
   assert.match(response.payload.message, /Existing legacy records were not changed/);
 });
+
+
+test("Business Platform exposes exactly one fail-closed handler for each gated write route", () => {
+  for (const [path, method] of [["/finance/entries", "post"], ["/workflows/trigger", "post"], ["/data", "put"]]) {
+    const matches = businessPlatformRouter.stack.filter(layer => layer.route?.path === path && layer.route.methods?.[method]);
+    assert.equal(matches.length, 1, "Expected exactly one " + method.toUpperCase() + " " + path + " handler");
+  }
+});
