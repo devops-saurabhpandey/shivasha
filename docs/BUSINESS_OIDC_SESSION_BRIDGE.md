@@ -60,3 +60,8 @@ Consequently:
 - CRM/MIS, Demand-Supply, Brokerage, Dealer/Customer, Purchase and Inventory data remain in the legacy MongoDB/Mongoose store; no migration is performed by this design.
 - The existing local login and cookie behavior remain unchanged until the OIDC bridge is implemented and tested.
 - No production credentials, live endpoints, deployments, migrations, merges, or data deletion are authorized by this document.
+
+
+## Session metadata correction — Dec 4, 2026
+
+The legacy `GET /api/auth/session` response previously reported `sharedCore.database: true` even though it reads local Mongoose `User` and `ProductMembership` records and does not prove a Shivasha DB connection. The response now reports `sharedCore.database: false` and explicitly labels `identitySource: legacy-local-user` and `membershipSource: legacy-product-membership`. The existing session payload remains otherwise compatible. The MongoDB-backed integration test now asserts these distinctions. This prevents a legacy session response from being mistaken for proof of Shared Core/CIAM or Shivasha DB readiness.
