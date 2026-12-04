@@ -279,6 +279,8 @@ export function sanitizeWholesaleTransaction(item) {
     partyName: cleanText(item.partyName, 160), invoiceNumber: cleanText(item.invoiceNumber, 100),
     quantity, unitPrice, discountAmount, taxAmount, totalAmount,
     costAmount: item.costAmount === undefined || item.costAmount === null ? null : Math.max(0, cleanNumber(item.costAmount)),
+    paidAmount: Math.min(totalAmount, Math.max(0, cleanNumber(item.paidAmount))),
+    dueAmount: Math.max(0, totalAmount - Math.min(totalAmount, Math.max(0, cleanNumber(item.paidAmount)))),
     paymentStatus: ["Paid", "Part Paid", "Unpaid", "Refunded"].includes(item.paymentStatus) ? item.paymentStatus : "Unpaid",
     transactionAt: cleanIsoDate(item.transactionAt), sourceReference: cleanText(item.sourceReference, 120)
   };
@@ -311,8 +313,8 @@ export function buildStockWholesaleVariantReports({ products = [], variants = []
   const signedTotal = item => (item.type.endsWith("Return") ? -1 : 1) * Math.max(0, cleanNumber(item.totalAmount));
   const wholesaleSales = saleRows.reduce((sum, item) => sum + signedTotal(item), 0);
   const wholesalePurchases = purchaseRows.reduce((sum, item) => sum + signedTotal(item), 0);
-  const receivable = saleRows.filter(item => item.paymentStatus !== "Paid" && item.paymentStatus !== "Refunded").reduce((sum, item) => sum + (item.type.endsWith("Return") ? -1 : 1) * Math.max(0, cleanNumber(item.totalAmount)), 0);
-  const payable = purchaseRows.filter(item => item.paymentStatus !== "Paid" && item.paymentStatus !== "Refunded").reduce((sum, item) => sum + (item.type.endsWith("Return") ? -1 : 1) * Math.max(0, cleanNumber(item.totalAmount)), 0);
+  const receivable = saleRows.filter(item => item.type === "Sale").reduce((sum, item) => sum + Math.max(0, cleanNumber(item.dueAmount ?? item.totalAmount)), 0);
+  const payable = purchaseRows.filter(item => item.type === "Purchase").reduce((sum, item) => sum + Math.max(0, cleanNumber(item.dueAmount ?? item.totalAmount)), 0);
   const variantSales = new Map();
   for (const item of saleRows) {
     const key = String(item.variantId || item.sku || "unassigned");
@@ -338,8 +340,8 @@ export function buildStockWholesaleVariantReports({ products = [], variants = []
       availableStock: "On-hand quantity less reserved quantity.",
       wholesaleSales: "Wholesale sale totals less sales returns, using stored transaction totals.",
       wholesalePurchases: "Wholesale purchase totals less purchase returns, using stored transaction totals.",
-      receivable: "Unpaid and part-paid wholesale sales less unpaid/part-paid sales returns; payment allocation detail is not inferred.",
-      payable: "Unpaid and part-paid wholesale purchases less unpaid/part-paid purchase returns; payment allocation detail is not inferred.",
+      receivable: "Sum of dueAmount for wholesale sales; when paidAmount is absent, the full transaction total is treated as due. Returns are excluded from receivables and remain visible in net sales.",
+      payable: "Sum of dueAmount for wholesale purchases; when paidAmount is absent, the full transaction total is treated as due. Purchase returns are excluded from payables and remain visible in net purchases.",
       variantGrossProfit: "Net sales less recorded costAmount; null when any included sale/return lacks cost data. This is not net profit."
     }
   };
