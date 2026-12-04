@@ -40,12 +40,19 @@ Consequently:
 
 ## Prerequisites before implementation can be enabled
 
-1. The CIAM Shared Core membership API must be migrated from its PostgreSQL prototype to the approved Shivasha DB API. CIAM PR #1 currently proposes PostgreSQL and is not approved for merge.
+1. CIAM PR #1 (`shivasha-ciam-cloud-security`) now contains a Shivasha DB HTTP repository adapter for profile and membership persistence, removes PostgreSQL from the CIAM application-data runtime, requires `SHIVASHA_DB_MIGRATION_VERIFIED=true`, and has a passing API test check on its reviewed head. This is code-level readiness only: no private DB endpoint, service credential, verified data migration, or live end-to-end CIAM→Cloud→DB request has been configured. Keycloak itself still uses PostgreSQL for its internal realm, credential, MFA, and SSO-session persistence; this is separate from CIAM Shared Core application data. Preserve its existing database/volume until a separately reviewed identity-provider replacement is proven.
 2. The Cloud DB gateway must be configured with the real Keycloak issuer, audience, four client mappings, CIAM HTTPS base URL, service credentials, and a strong server-only context-signing secret.
 3. The Business backend must have a server-side OIDC callback/session implementation and a supported private path to pass the stored access token to the Cloud gateway.
 4. Shivasha DB must provide the required session collection semantics: atomic create/rotate/revoke, TTL/expiry enforcement, owner/app scoping, and encrypted sensitive fields or a documented envelope-encryption boundary.
 5. Add integration tests for login, callback state/nonce, PKCE, invalid signature, wrong issuer/audience/client, cross-app session replay, expired/revoked sessions, membership pending/suspended/missing, CIAM outage, Cloud DB outage, CSRF, logout, and session rotation.
 6. Test all four apps independently and verify that one app's cookie/session cannot authorize another app.
+
+## CIAM / Cloud status correction — Dec 4, 2026
+
+- CIAM PR #1 is Draft and its latest observed `api-tests` check on head `eb5bcf8d0e8ef8cc0617ffddbf0c6d0f6e754251` passed.
+- The CIAM branch removes PostgreSQL from CIAM's Shared Core application-data path and uses the Shivasha DB HTTP adapter. It does not replace Keycloak's own PostgreSQL-backed persistence.
+- Cloud PR #3 has a Keycloak RS256/JWKS verifier, active-CIAM-membership lookup, signed DB-context helper, and app DB gateway wired in code. Runtime configuration and a real end-to-end authorization test are still absent.
+- Neither PR is merged or deployed. Do not describe CIAM SSO or Business DB access as live.
 
 ## Current safety state
 
