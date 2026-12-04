@@ -42,3 +42,20 @@ test("Finance journal write is fail-closed and never falls back to legacy persis
   assert.equal(response.payload.code, "SHIVASHA_DB_NOT_READY");
   assert.match(response.payload.message, /No finance data was saved/);
 });
+
+
+test("CRM/MIS workflow writes are blocked until the authenticated Shivasha DB adapter is ready", () => {
+  const route = findRoute("/workflows/trigger", "post");
+  const response = invokeFailClosedHandler(route.stack.at(-1).handle);
+  assert.equal(response.statusCode, 503);
+  assert.equal(response.payload.code, "SHIVASHA_DB_NOT_READY");
+  assert.match(response.payload.message, /Existing legacy records were not changed/);
+});
+
+test("CRM/MIS data writes are blocked and do not fall back to MongoDB", () => {
+  const route = findRoute("/data", "put");
+  const response = invokeFailClosedHandler(route.stack.at(-1).handle);
+  assert.equal(response.statusCode, 503);
+  assert.equal(response.payload.code, "SHIVASHA_DB_NOT_READY");
+  assert.match(response.payload.message, /Existing legacy records were not changed/);
+});
