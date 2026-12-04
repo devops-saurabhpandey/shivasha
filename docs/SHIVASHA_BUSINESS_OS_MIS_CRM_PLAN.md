@@ -87,3 +87,12 @@ Extend the existing SHIVASHA Business Platform. Do not create a duplicate CRM, M
 - The frontend currently keeps a local-storage copy and sends a whole data object to the API; the backend stores account-scoped mixed data and sanitizes selected collections.
 - The current MIS view reports CRM leads, products, and orders, and explicitly does not represent a complete accounting ledger.
 - Therefore the next coding step should be a focused Phase 1 data/API design and tests, not another standalone CRM/MIS interface.
+
+
+## Stock, Wholesale & Product Variant report foundation (2026-12-04)
+- Added pure server-side sanitizers for generic inventory products, product variants, and wholesale transactions in `server/business/businessPlatformData.js`.
+- Added a report builder for on-hand/reserved/available stock, low/out-of-stock rows, wholesale sales/purchases and outstanding summaries, and variant sales with gross profit only where cost data is complete.
+- Added unit tests in `server/business/businessPlatformInventory.test.js` for sanitization, transaction totals, stock arithmetic, returns, outstanding summaries, and missing-cost behavior.
+- This is a calculation/domain foundation only. It is not yet wired to a persistent Shivasha DB repository, authenticated inventory API, frontend report tabs, or CSV/XLSX export.
+- Existing business-platform persistence remains fail-closed. Do not write these records to Mongoose/MongoDB or browser localStorage as a workaround.
+- Next gate: complete and verify the Shivasha DB adapter plus tenant/app authorization; then add additive migrations, API routes, UI, export, and end-to-end tests. Do not claim stock/wholesale/variant reporting is live until those gates pass.
