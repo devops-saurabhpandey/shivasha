@@ -21,6 +21,7 @@ test("sanitizes wholesale totals and rejects invalid quantities/prices", () => {
   const sale = sanitizeWholesaleTransaction({ type: "Sale", quantity: 10, unitPrice: 100, discountAmount: 50, taxAmount: 95, paymentStatus: "Part Paid" });
   assert.equal(sale.totalAmount, 1045);
   assert.equal(sale.channel, "Wholesale");
+  assert.equal(sanitizeWholesaleTransaction({ type: "Sale", quantity: 2, unitPrice: 100, paidAmount: 75 }).dueAmount, 125);
   assert.equal(sanitizeWholesaleTransaction({ type: "Sale", quantity: 0, unitPrice: 100 }), null);
   assert.equal(sanitizeWholesaleTransaction({ type: "Retail Sale", quantity: 1, unitPrice: 100 }), null);
 });
