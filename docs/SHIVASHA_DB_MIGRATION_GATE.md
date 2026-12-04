@@ -74,4 +74,13 @@ A further auth review confirms that `AUTH_COOKIE_SSO=true` only places the exist
 
 Do not treat the cookie name, the `AUTH_COOKIE_SSO` flag, the `/api/auth/session` response, or local ProductMembership as proof of Keycloak identity. The local `req.user.id` must never be substituted for Keycloak `sub`.
 
-The target OIDC Authorization Code + PKCE, opaque HttpOnly session, server-side token storage, and Cloud gateway flow is specified in [BUSINESS_OIDC_SESSION_BRIDGE.md](BUSINESS_OIDC_SESSION_BRIDGE.md). It is design-only and not implemented. CIAM PR #1 currently proposes PostgreSQL, contrary to the approved Shivasha DB-only architecture, and must be adapted before it can support this bridge.
+The target OIDC Authorization Code + PKCE, opaque HttpOnly session, server-side token storage, and Cloud gateway flow is specified in [BUSINESS_OIDC_SESSION_BRIDGE.md](BUSINESS_OIDC_SESSION_BRIDGE.md). It is design-only and not implemented. CIAM PR #1 now contains a Shivasha DB HTTP repository adapter for Shared Core profile/membership data and removes PostgreSQL from the CIAM application-data runtime. Its latest observed API test check passed, but the PR remains Draft and no private DB endpoint, service credential, verified migration, or live end-to-end request is configured. Keycloak itself still uses PostgreSQL for its own realm/credential/MFA/SSO-session persistence; that is a separate identity-provider dependency and has not been replaced.
+
+
+## CIAM and Cloud cross-repository status — Dec 4, 2026
+
+- `shivasha-ciam-cloud-security` PR #1 is Draft. Its reviewed head `eb5bcf8d0e8ef8cc0617ffddbf0c6d0f6e754251` has a passing `api-tests` check. CIAM Shared Core profile/membership application data is designed to use the Shivasha DB HTTP adapter only; startup is gated on an explicit migration-verification flag. No live private DB connection or migration is configured.
+- Keycloak remains a separate OIDC identity provider and still relies on PostgreSQL for its internal persistence. Do not claim the entire identity stack is PostgreSQL-free or Shivasha-native yet. Do not delete or recreate its existing volume.
+- Cloud PR #3 has the gateway and Keycloak verification helpers in code, but live issuer/audience/client mappings, CIAM URL, app service credentials, context-signing secret, private HTTPS transport, and end-to-end tests are not configured.
+- The Business OIDC session bridge remains design-only. Business local JWT sessions do not prove Keycloak identity or CIAM membership.
+- The only safe current behavior is to keep Finance endpoints fail-closed and preserve CRM/MIS source records until the verified OIDC bridge and Shivasha DB adapter are implemented.
