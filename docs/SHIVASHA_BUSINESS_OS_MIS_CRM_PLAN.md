@@ -96,3 +96,13 @@ Extend the existing SHIVASHA Business Platform. Do not create a duplicate CRM, M
 - This is a calculation/domain foundation only. It is not yet wired to a persistent Shivasha DB repository, authenticated inventory API, frontend report tabs, or CSV/XLSX export.
 - Existing business-platform persistence remains fail-closed. Do not write these records to Mongoose/MongoDB or browser localStorage as a workaround.
 - Next gate: complete and verify the Shivasha DB adapter plus tenant/app authorization; then add additive migrations, API routes, UI, export, and end-to-end tests. Do not claim stock/wholesale/variant reporting is live until those gates pass.
+
+## CI and Shivasha DB integration gate — 2026-12-04
+
+- Verified GitHub Actions on commit `c63b554a1a25768884b7d46be8665ef40e91301d`: both Shivasha CI and Four-app foundation tests completed successfully.
+- Backend test suite: 295 passed, 0 failed. The inventory suite's four tests were discovered and passed, including stock reconciliation, wholesale outstanding, variant gross profit and incomplete-cost handling.
+- Frontend production build and all four application entry-point builds passed.
+- Repository review of `shivasha-secure-cloud-server` confirms Shivasha Lite is an append-only JSONL single-process prototype. Its current API exposes owner-token protected document CRUD and backup operations; it does not expose a Shivasha SQL query/transaction endpoint or app-user/tenant membership enforcement.
+- The mandatory infrastructure standard explicitly says Shivasha Lite and Shivasha SQL v0.1 are not production-ready, and app data must go through an authenticated Shivasha DB API rather than accessing journal files directly.
+- Therefore inventory writes remain fail-closed. Do not wire this app to the current owner-token-only CRUD API, do not access the journal directly, and do not use MongoDB/Mongoose or browser localStorage as a fallback.
+- Required next platform gate: implement and security-test the authenticated Shivasha DB + Shivasha SQL API contract with app-scoped SSO identity, tenant isolation, validated schema, atomic/idempotent writes, and explicit concurrency/recovery guarantees. Then integrate the Business inventory repository and only afterward enable routes, report UI and exports.
