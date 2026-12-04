@@ -229,3 +229,118 @@ export function buildInventoryBalances(movements = []) {
   }
   return [...balances.values()].map(row => ({ ...row, available: Math.max(0, row.onHand - row.reserved) }));
 }
+
+
+// Generic product and variant sanitizers are additive: legacy vehicle inventory
+// records continue to use their existing vehicle/variant/fuel fields.
+export function sanitizeInventoryProduct(item) {
+  if (!isRecord(item) || !cleanText(item.name, 160)) return null;
+  return {
+    id: cleanId(item.id), name: cleanText(item.name, 160),
+    sku: cleanText(item.sku, 80).toUpperCase(), barcode: cleanText(item.barcode, 80),
+    category: cleanText(item.category, 100), unit: cleanText(item.unit, 24) || "pcs",
+    reorderLevel: Math.max(0, Math.floor(cleanNumber(item.reorderLevel))),
+    active: item.active !== false, createdAt: cleanIsoDate(item.createdAt)
+  };
+}
+
+export function sanitizeProductVariant(item) {
+  if (!isRecord(item) || !cleanId(item.productId) || !cleanText(item.sku, 80)) return null;
+  const attributes = {};
+  if (isRecord(item.attributes)) {
+    for (const [key, value] of Object.entries(item.attributes).slice(0, 20)) {
+      const safeKey = cleanText(key, 40);
+      const safeValue = cleanText(value, 80);
+      if (safeKey && safeValue) attributes[safeKey] = safeValue;
+    }
+  }
+  return {
+    id: cleanId(item.id), productId: cleanId(item.productId),
+    sku: cleanText(item.sku, 80).toUpperCase(), barcode: cleanText(item.barcode, 80),
+    size: cleanText(item.size, 40), color: cleanText(item.color, 40),
+    model: cleanText(item.model, 80), attributes,
+    active: item.active !== false, createdAt: cleanIsoDate(item.createdAt)
+  };
+}
+
+export function sanitizeWholesaleTransaction(item) {
+  if (!isRecord(item) || !["Sale", "Purchase", "Sales Return", "Purchase Return"].includes(item.type)) return null;
+  const quantity = Math.floor(cleanNumber(item.quantity));
+  const unitPrice = cleanNumber(item.unitPrice);
+  if (quantity <= 0 || quantity > 1000000 || unitPrice <= 0) return null;
+  const gross = quantity * unitPrice;
+  const discountAmount = Math.min(gross, Math.max(0, cleanNumber(item.discountAmount)));
+  const taxAmount = Math.max(0, cleanNumber(item.taxAmount));
+  const totalAmount = Math.max(0, gross - discountAmount + taxAmount);
+  return {
+    id: cleanId(item.id), type: item.type, channel: "Wholesale",
+    productId: cleanId(item.productId), variantId: cleanId(item.variantId),
+    sku: cleanText(item.sku, 80).toUpperCase(),
+    partyName: cleanText(item.partyName, 160), invoiceNumber: cleanText(item.invoiceNumber, 100),
+    quantity, unitPrice, discountAmount, taxAmount, totalAmount,
+    costAmount: item.costAmount === undefined || item.costAmount === null ? null : Math.max(0, cleanNumber(item.costAmount)),
+    paymentStatus: ["Paid", "Part Paid", "Unpaid", "Refunded"].includes(item.paymentStatus) ? item.paymentStatus : "Unpaid",
+    transactionAt: cleanIsoDate(item.transactionAt), sourceReference: cleanText(item.sourceReference, 120)
+  };
+}
+
+export function buildStockWholesaleVariantReports({ products = [], variants = [], movements = [], wholesaleTransactions = [] } = {}) {
+  const productById = new Map((Array.isArray(products) ? products : []).filter(isRecord).map(item => [String(item.id), item]));
+  const variantById = new Map((Array.isArray(variants) ? variants : []).filter(isRecord).map(item => [String(item.id), item]));
+  const stock = new Map();
+  for (const movement of (Array.isArray(movements) ? movements : [])) {
+    if (!isRecord(movement)) continue;
+    const key = String(movement.variantId || movement.sku || movement.variant || movement.vehicle || "unassigned").toLowerCase();
+    const row = stock.get(key) || { productId: cleanId(movement.productId), variantId: cleanId(movement.variantId), sku: cleanText(movement.sku, 80), onHand: 0, reserved: 0 };
+    const qty = Math.abs(Math.floor(cleanNumber(movement.quantity)));
+    if (movement.type === "Purchase" || movement.type === "Return") row.onHand += qty;
+    else if (movement.type === "Reservation") row.reserved += qty;
+    else if (movement.type === "Reservation Release") row.reserved = Math.max(0, row.reserved - qty);
+    else if (movement.type === "Delivery") { row.onHand = Math.max(0, row.onHand - qty); row.reserved = Math.max(0, row.reserved - qty); }
+    else if (movement.type === "Adjustment") row.onHand = Math.max(0, row.onHand + cleanNumber(movement.quantity));
+    stock.set(key, row);
+  }
+  const stockRows = [...stock.entries()].map(([key, row]) => {
+    const variant = variantById.get(String(row.variantId)) || {};
+    const product = productById.get(String(row.productId || variant.productId)) || {};
+    return { ...row, key, productName: cleanText(product.name, 160), variantSku: cleanText(variant.sku || row.sku, 80), available: Math.max(0, row.onHand - row.reserved), reorderLevel: Math.max(0, Math.floor(cleanNumber(product.reorderLevel))) };
+  });
+  const transactions = (Array.isArray(wholesaleTransactions) ? wholesaleTransactions : []).filter(isRecord);
+  const saleRows = transactions.filter(item => item.type === "Sale" || item.type === "Sales Return");
+  const purchaseRows = transactions.filter(item => item.type === "Purchase" || item.type === "Purchase Return");
+  const signedTotal = item => (item.type.endsWith("Return") ? -1 : 1) * Math.max(0, cleanNumber(item.totalAmount));
+  const wholesaleSales = saleRows.reduce((sum, item) => sum + signedTotal(item), 0);
+  const wholesalePurchases = purchaseRows.reduce((sum, item) => sum + signedTotal(item), 0);
+  const receivable = saleRows.filter(item => item.paymentStatus !== "Paid" && item.paymentStatus !== "Refunded").reduce((sum, item) => sum + (item.type.endsWith("Return") ? -1 : 1) * Math.max(0, cleanNumber(item.totalAmount)), 0);
+  const payable = purchaseRows.filter(item => item.paymentStatus !== "Paid" && item.paymentStatus !== "Refunded").reduce((sum, item) => sum + (item.type.endsWith("Return") ? -1 : 1) * Math.max(0, cleanNumber(item.totalAmount)), 0);
+  const variantSales = new Map();
+  for (const item of saleRows) {
+    const key = String(item.variantId || item.sku || "unassigned");
+    const row = variantSales.get(key) || { variantId: cleanId(item.variantId), sku: cleanText(item.sku, 80), quantity: 0, netSales: 0, knownCost: 0, hasCompleteCost: true };
+    const sign = item.type === "Sales Return" ? -1 : 1;
+    row.quantity += sign * Math.max(0, cleanNumber(item.quantity));
+    row.netSales += sign * Math.max(0, cleanNumber(item.totalAmount));
+    if (item.costAmount === null || item.costAmount === undefined) row.hasCompleteCost = false;
+    else row.knownCost += sign * Math.max(0, cleanNumber(item.costAmount));
+    variantSales.set(key, row);
+  }
+  return {
+    stock: {
+      rows: stockRows, totalOnHand: stockRows.reduce((sum, row) => sum + row.onHand, 0),
+      totalReserved: stockRows.reduce((sum, row) => sum + row.reserved, 0),
+      totalAvailable: stockRows.reduce((sum, row) => sum + row.available, 0),
+      lowStock: stockRows.filter(row => row.reorderLevel > 0 && row.available <= row.reorderLevel),
+      outOfStock: stockRows.filter(row => row.available === 0)
+    },
+    wholesale: { sales: wholesaleSales, purchases: wholesalePurchases, receivable, payable, transactionCount: transactions.length },
+    variants: [...variantSales.values()].map(row => ({ ...row, grossProfit: row.hasCompleteCost ? row.netSales - row.knownCost : null })),
+    definitions: {
+      availableStock: "On-hand quantity less reserved quantity.",
+      wholesaleSales: "Wholesale sale totals less sales returns, using stored transaction totals.",
+      wholesalePurchases: "Wholesale purchase totals less purchase returns, using stored transaction totals.",
+      receivable: "Unpaid and part-paid wholesale sales less unpaid/part-paid sales returns; payment allocation detail is not inferred.",
+      payable: "Unpaid and part-paid wholesale purchases less unpaid/part-paid purchase returns; payment allocation detail is not inferred.",
+      variantGrossProfit: "Net sales less recorded costAmount; null when any included sale/return lacks cost data. This is not net profit."
+    }
+  };
+}
