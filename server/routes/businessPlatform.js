@@ -31,6 +31,16 @@ const financeDbUnavailable = (_req, res) => res.status(503).json({
 router.get("/finance/ledger", financeDbUnavailable);
 router.post("/finance/entries", financeDbUnavailable);
 
+// CRM/MIS writes also remain blocked until a verified Keycloak/CIAM identity
+// and the Shivasha DB adapter are available. Keep legacy records untouched for
+// the later additive migration; never create new records in MongoDB meanwhile.
+const businessDbUnavailable = (_req, res) => res.status(503).json({
+  code: "SHIVASHA_DB_NOT_READY",
+  message: "Business CRM/MIS writes are temporarily unavailable while Shivasha DB integration is completed. Existing legacy records were not changed."
+});
+router.post("/workflows/trigger", businessDbUnavailable);
+router.put("/data", businessDbUnavailable);
+
 router.get("/metrics", async (req, res, next) => {
   try {
     const record = await Record.findOne({ owner: req.user.id }).select("data").lean();
