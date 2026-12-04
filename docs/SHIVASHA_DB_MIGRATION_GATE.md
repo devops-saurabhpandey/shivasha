@@ -98,3 +98,7 @@ The target OIDC Authorization Code + PKCE, opaque HttpOnly session, server-side 
 - Added `server/routes/businessPlatformFinanceGate.test.js` to inspect the mounted Business Platform router and invoke both Finance handlers directly.
 - The tests assert router-level `requireAuth` remains in front of the routes and that both `GET /finance/ledger` and `POST /finance/entries` return HTTP 503 with `SHIVASHA_DB_NOT_READY` and explicitly report that no finance data was saved.
 - This is a regression guard for the temporary fail-closed state, not evidence that Finance has been integrated with Shivasha DB. The normal backend CI run must execute the test; the new commit's workflow result is not yet available.
+
+## Cross-application storage inventory — Dec 4, 2026
+
+A route-level inventory was added at [SHIVASHA_APPLICATION_STORAGE_INVENTORY.md](SHIVASHA_APPLICATION_STORAGE_INVENTORY.md). It records the observed legacy Mongoose persistence across Business CRM/products/orders, Enterprise company and HR/payroll, Edutech resources/learning, Creator Finance, subscriptions, and core identity/social. It also distinguishes the Business Platform routes already fail-closed from legacy MongoDB reads that remain available. This is a verified partial route inventory, not proof that every application route has been exhaustively audited or migrated. The same OIDC/CIAM subject-binding gate applies to every product; do not pass local Mongo user IDs to Shivasha DB as Keycloak subjects.
