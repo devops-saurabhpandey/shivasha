@@ -73,6 +73,9 @@ test("SSO login, shared session and logout work from each product origin", {
       assert.equal(session.status, 200);
       const body = await session.json();
       assert.equal(body.authMethod, "cookie");
+      assert.equal(body.identitySource, "legacy-local-user");
+      assert.equal(body.membershipSource, "legacy-product-membership");
+      assert.equal(body.sharedCore.database, false);
       assert.equal(body.identity.email, user.email);
       assert.deepEqual(body.applications.map(item => item.productId), ["social", "business", "edutech", "enterprise"]);
       assert.equal(JSON.stringify(body).includes("tenantId"), false);
