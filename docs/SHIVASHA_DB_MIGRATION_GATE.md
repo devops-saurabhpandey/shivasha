@@ -84,3 +84,10 @@ The target OIDC Authorization Code + PKCE, opaque HttpOnly session, server-side 
 - Cloud PR #3 has the gateway and Keycloak verification helpers in code, but live issuer/audience/client mappings, CIAM URL, app service credentials, context-signing secret, private HTTPS transport, and end-to-end tests are not configured.
 - The Business OIDC session bridge remains design-only. Business local JWT sessions do not prove Keycloak identity or CIAM membership.
 - The only safe current behavior is to keep Finance endpoints fail-closed and preserve CRM/MIS source records until the verified OIDC bridge and Shivasha DB adapter are implemented.
+
+
+## Finance route safety regression tests — Dec 4, 2026
+
+- Added `server/routes/businessPlatformFinanceGate.test.js` to inspect the mounted Business Platform router and invoke both Finance handlers directly.
+- The tests assert router-level `requireAuth` remains in front of the routes and that both `GET /finance/ledger` and `POST /finance/entries` return HTTP 503 with `SHIVASHA_DB_NOT_READY` and explicitly report that no finance data was saved.
+- This is a regression guard for the temporary fail-closed state, not evidence that Finance has been integrated with Shivasha DB. The normal backend CI run must execute the test; the new commit's workflow result is not yet available.
