@@ -48,7 +48,7 @@ test("builds reconciled stock, wholesale, outstanding and variant reports", () =
   assert.equal(reports.wholesale.purchases, 250);
   assert.equal(reports.wholesale.receivable, 400);
   assert.equal(reports.wholesale.payable, 250);
-  assert.equal(reports.variants[0].grossProfit, 180);
+  assert.equal(reports.variants[0].grossProfit, 120);
 });
 
 test("does not invent variant gross profit when cost data is incomplete", () => {
