@@ -1,146 +1,80 @@
-# Shivasha Host Inventory — Owner Verification Required
+# Shivasha Mobile-First Development Infrastructure
 
-**Purpose:** Record the actual devices intended to run and administer Shivasha-owned workloads.
-**Status:** Historical device details are available; current hardware and software state still requires verification.
-**Infrastructure rule:** Shivasha applications must use Shivasha-owned infrastructure. Do not introduce external cloud hosting, hosted AI APIs, or external databases without explicit approval.
+**Decision:** Laptop storage is unavailable for this phase. Use the Android phone and Termux as the only local development device, with GitHub for source control and CI.
+**Status:** Agreed workflow; current device capacity and service state still need on-device verification.
+**Ownership rule:** Shivasha applications must use Shivasha-owned infrastructure. Do not add external cloud hosting, hosted AI APIs, or external databases without explicit approval.
 
-## 1. Device roles
+## 1. Device and service roles
 
-| Device | Intended role | Do not assume |
+| Component | Role | Limits |
 |---|---|---|
-| Laptop / Windows PC with Ubuntu 24.04 on WSL2 | Primary development host; run lightweight private Shivasha services during development | Always-on production server, adequate ML training capacity, or public hosting |
-| OnePlus A6000 Android 11 with Termux | Mobile administration terminal: SSH, Git/GitHub, monitoring and emergency maintenance | Primary production database or reliable multi-service Docker host |
-| GitHub | Source control, architecture docs and CI workflows | Runtime hosting for private customer data or Shivasha production services |
+| OnePlus A6000, Android 11, Termux | Local editing, small tests, Git, SSH client, limited private prototype services | Android may stop background processes; limited RAM/storage; not a reliable always-on production server |
+| GitHub | Canonical source, architecture, pull requests, CI workflows | Not a runtime database or private customer-data host |
+| Shivasha Cloud / Shivasha DB | Shivasha-owned services only, when verified and available | Current deployment and production controls remain unverified |
+| Laptop | Excluded from this phase due to insufficient free storage | Do not require local clone/build artifacts there |
 
-The laptop must remain awake and connected for services hosted in its WSL2 environment to be reachable. WSL2 and Windows sleep/restarts can interrupt workloads. Mobile administration depends on network/SSH reachability.
+## 2. Previously reported mobile tool versions — recheck before relying
 
-## 2. Previously reported device snapshot — NOT CURRENTLY VERIFIED
-
-These values were reported in earlier setup sessions. They are historical reference points only; re-measure before making capacity or security decisions.
-
-### Laptop / PC
-
-| Field | Last reported information |
-|---|---|
-| Model | Acer Aspire 4752 |
-| Host OS | Windows 10 Pro, 64-bit |
-| Linux environment | Ubuntu 24.04 LTS on WSL2 |
-| CPU | Intel Core i3-2330M |
-| CPU topology | 2 cores / 4 threads (model specification; verify on host) |
-| RAM | 3 GB reported |
-| Storage | WD Green 240 GB SSD reported |
-| Docker Engine / Compose | Reported installed in Ubuntu WSL2 in a prior session; current service state unknown |
-| Current free disk / RAM | Unknown; re-measure |
-| GPU | Unknown; do not assume dedicated GPU |
-
-**Capacity implication:** With only 3 GB reported RAM and an older dual-core CPU, treat the laptop as a lightweight development/test host. Do not schedule large model training, multi-service production workloads, or a 150-crore-record benchmark on it. Start with synthetic datasets, small batches, profiling and resource limits. Reassess after current hardware values are measured.
-
-### Mobile
-
-| Field | Last reported information |
+| Field | Last reported value |
 |---|---|
 | Device | OnePlus A6000 |
-| OS | Android 11 |
-| Terminal | Termux |
-| Previously reported tools | Node.js 24.17.0, npm 11.17.0, Python 3.13.13, Java 21.0.11, Git 2.54.0, GitHub CLI 2.95.0 |
-| Intended use | SSH into laptop/Ubuntu, GitHub-first workflows, status checks and maintenance |
-| Docker / production DB role | Not assumed |
+| Android | 11 |
+| Node.js | 24.17.0 |
+| npm | 11.17.0 |
+| Python | 3.13.13 |
+| Java | 21.0.11 |
+| Git | 2.54.0 |
+| GitHub CLI | 2.95.0 |
+| Termux project path previously used | `~/shivasha-secure-cloud-server` |
+| Historical free storage | About 15 GB of 49 GB total at one earlier check; current value unknown |
 
-A Shivasha Cloud prototype was previously reported running locally in Termux on port 8787. This is a development prototype, not evidence of a production deployment.
+A local Shivasha Cloud prototype previously responded at `http://127.0.0.1:8787/` in Termux. That is historical evidence of a local prototype, not proof it is currently running or production-ready.
 
-## 3. Host identity and current verification
+## 3. Mobile-first operating rules
 
-| Field | Current observed value |
-|---|---|
-| Laptop host name / asset label | TBD |
-| Laptop current Windows version/build | TBD |
-| Ubuntu WSL distro/version | TBD |
-| WSL version (1 or 2) | TBD |
-| Laptop current CPU and threads | TBD |
-| Laptop current RAM total / available | TBD |
-| Laptop current GPU / VRAM | TBD |
-| Laptop current disk total / free | TBD |
-| Mobile current Android / Termux versions | TBD |
-| Last verified date and verifier | TBD |
+1. Prefer GitHub web/API and GitHub Actions for repository changes and repeatable tests; avoid unnecessary full clones.
+2. When a local checkout is necessary, keep one canonical working copy, shallow-clone where safe, and remove only verified disposable build/cache files.
+3. Do not store customer data, production secrets, private keys, or database backups in an unencrypted phone directory or public repository.
+4. Keep local services bound to loopback by default. Do not expose Termux ports to the public internet.
+5. Use Android battery settings only as needed for an explicitly running maintenance session; do not promise uninterrupted background uptime.
+6. Use synthetic/test data for AI/ML prototypes until identity, access control, encryption, backup and recovery have passed review.
+7. Do not treat Shivasha Lite JSONL as a distributed SQL engine. Shivasha SQL remains unverified until its own implementation and API are built and tested.
+8. No production 150-crore-record benchmark or large model training on this phone. Use architecture, synthetic small-scale tests and benchmark design until Shivasha-owned compute is available.
 
-## 4. Network and availability
+## 4. Safe Termux verification
 
-| Field | Observed value |
-|---|---|
-| Internet connection type | TBD |
-| Upload / download speed (measured) | TBD |
-| Private LAN / SSH route | TBD; verify current route |
-| Firewall enabled and policy | TBD |
-| VPN/private remote administration | TBD |
-| Laptop sleep / shutdown behaviour | TBD |
-| Expected availability window | TBD |
-| ISP uptime / data limits | TBD |
-
-Do not commit passwords, tokens, private keys, full public IPs, Wi-Fi credentials or exact home addresses.
-
-## 5. Runtime inventory
-
-| Component | Current installed version / status |
-|---|---|
-| Docker Engine | TBD |
-| Docker Compose plugin | TBD |
-| Git | TBD |
-| Node.js | TBD |
-| Python | TBD |
-| Nginx / gateway | TBD |
-| Shivasha Cloud service | TBD |
-| Shivasha DB / Shivasha Lite service | TBD |
-| Shivasha Identity / CIAM | TBD |
-| Shivasha SQL | Not verified as implemented |
-
-## 6. Data protection
-
-| Control | Observed state / evidence |
-|---|---|
-| Data volume location | TBD |
-| Encryption at rest | TBD |
-| Encryption key backup procedure | TBD |
-| Backup frequency | TBD |
-| Backup destination (describe, do not include credentials) | TBD |
-| Last successful backup | TBD |
-| Last restore test and result | TBD |
-| Retention / deletion policy | TBD |
-
-## 7. Safe current-state collection (Ubuntu WSL2)
-
-Run on the laptop's intended Ubuntu WSL2 environment. Review output before sharing; redact hostnames, usernames, IPs and serial numbers if sensitive.
+Run these commands in Termux. They are read-only and do not install or modify packages.
 
 ```bash
-date -Is
-. /etc/os-release && printf '%s %s\\n' "$NAME" "$VERSION"
-uname -m
-lscpu
-free -h
-df -hT
-lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINT
-docker --version
-docker compose version
-docker ps --format 'table {{.Names}}\\t{{.Status}}\\t{{.Ports}}'
-sudo ufw status verbose
+date
+uname -a
+getprop ro.build.version.release
+getprop ro.product.model
+df -h "$HOME"
+free -h 2>/dev/null || cat /proc/meminfo | head
+node -v
+npm -v
+python --version
+git --version
+gh --version
 ```
 
-These commands inspect configuration and status; they do not install software, open ports, or change firewall rules. If Docker or UFW is unavailable, report that rather than installing or changing it as part of this audit.
+If a command is unavailable, report that rather than installing packages as part of the audit. Redact usernames, device identifiers, IPs and any secrets before sharing output.
 
-## 8. Evidence checklist
+## 5. Current verification checklist
 
-- [ ] Laptop model, Windows build and WSL2 state confirmed.
-- [ ] CPU, RAM, GPU and disk values measured on the laptop.
-- [ ] Docker and Compose versions checked in Ubuntu WSL2.
-- [ ] Firewall and listening ports reviewed.
-- [ ] Shivasha services and bind addresses checked.
-- [ ] Mobile SSH route verified without exposing credentials.
-- [ ] Backup and restore test performed safely.
-- [ ] Identity service and authentication contract located.
-- [ ] Shivasha SQL implementation and API verified, or explicitly marked not implemented.
-- [ ] No secrets or sensitive personal information committed.
+- [ ] Confirm current free phone storage and total storage.
+- [ ] Confirm available RAM and current tool versions.
+- [ ] Confirm Termux storage permissions and project directory.
+- [ ] Confirm GitHub authentication without sharing tokens.
+- [ ] Confirm the Shivasha Cloud prototype's current tests and bind address.
+- [ ] Verify Shivasha DB backup and restore using non-sensitive test data.
+- [ ] Verify Shivasha Identity/CIAM integration contract.
+- [ ] Build and verify Shivasha SQL separately; do not claim it exists before evidence.
+- [ ] Keep laptop out of the workflow until the user explicitly says storage is available.
 
-## 9. Decision gate
+## 6. Production decision gate
 
-Until current host measurements and security controls are verified, the laptop is a development/private-prototype host only. Do not start production Data Intelligence ingestion, model training on business/customer data, public exposure, or customer onboarding. A synthetic-data-only local prototype may be developed with small resource limits, but must not be represented as production-ready.
+The phone is a mobile development and administration node, not the long-term production cloud. Do not onboard customers, expose public services, ingest real customer/business datasets, or claim high availability from Termux. Production requires Shivasha-owned, adequately resourced compute, network controls, identity, storage, monitoring, backup and tested recovery.
 
-**Next owner action:** Run the safe collection commands on the laptop's Ubuntu WSL2 environment and share redacted output. Also confirm whether the historical Acer Aspire 4752 / 3 GB RAM snapshot is still the same laptop.
+**Next step:** Verify current Termux device capacity and versions, then continue GitHub-first with a small synthetic-data Shivasha Data Intelligence prototype.
