@@ -39,6 +39,7 @@ const employeeSchema = new mongoose.Schema({
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true }
 }, { timestamps: true });
 employeeSchema.index({ companyId: 1, employeeCode: 1 }, { unique: true, partialFilterExpression: { companyId: { $type: "objectId" } }, name: "company_employee_code_unique" });
+employeeSchema.index({ companyId: 1, deletedAt: 1, createdAt: -1, _id: -1 }, { name: "company_employee_directory_page" });
 
 const attendanceSchema = new mongoose.Schema({
   companyId: { type: mongoose.Schema.Types.ObjectId, ref: "EnterpriseCompany", required: function () { return this.isNew; }, default: null, index: true },
