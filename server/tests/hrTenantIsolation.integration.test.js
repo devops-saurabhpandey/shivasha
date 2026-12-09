@@ -98,6 +98,14 @@ test("real MongoDB HR routes enforce tenant isolation, maker-checker and durable
       companyId: companyB._id, employee: employeeB._id, type: "Casual",
       from: "2026-10-10", to: "2026-10-10", requestedBy: otherCompanyUser._id
     });
+    await HRAttendance.create({
+      companyId: companyA._id, employee: employeeA._id, date: "2026-10-02",
+      status: "Absent", recordedBy: hrUser._id
+    });
+    await HRLeave.create({
+      companyId: companyA._id, employee: employeeA._id, type: "Sick",
+      from: "2026-10-12", to: "2026-10-12", requestedBy: hrUser._id
+    });
     const challanA = await HRChallan.create({
       companyId: companyA._id, month: "2026-10", type: "PF", amount: 100,
       createdBy: hrUser._id
@@ -161,6 +169,26 @@ test("real MongoDB HR routes enforce tenant isolation, maker-checker and durable
       assert.ok(ids.includes(String(ownId)), path + " must return the selected tenant's record");
       assert.ok(!ids.includes(String(foreignId)), path + " must never return another tenant's record");
     }
+
+    // Attendance and leave pagination are stable, bounded, and tenant-scoped.
+    for (const [path, key] of [["/attendance", "attendance"], ["/leaves", "leaves"]]) {
+      const first = await call(hrUser, companyAId, path + "?page=1&limit=1");
+      assert.equal(first.status, 200, path);
+      assert.equal(first.body[key].length, 1, path);
+      assert.equal(first.body.pagination.total, 2, path);
+      assert.equal(first.body.pagination.hasNextPage, true, path);
+      assert.equal(first.body.pagination.hasPreviousPage, false, path);
+      const second = await call(hrUser, companyAId, path + "?page=2&limit=1");
+      assert.equal(second.status, 200, path);
+      assert.equal(second.body[key].length, 1, path);
+      assert.notEqual(String(first.body[key][0]._id), String(second.body[key][0]._id), path);
+      assert.equal(second.body.pagination.hasPreviousPage, true, path);
+      const foreign = await call(otherCompanyUser, companyBId, path + "?page=1&limit=10");
+      assert.equal(foreign.status, 200, path);
+      assert.equal(foreign.body.pagination.total, 1, path);
+    }
+    assert.equal((await call(hrUser, companyAId, "/attendance?page=0&limit=10")).status, 400);
+    assert.equal((await call(hrUser, companyAId, "/leaves?page=1&limit=101")).status, 400);
 
     // Aggregated employee summaries are tenant-scoped and do not return employee PII.
     const employeeSummary = await call(hrUser, companyAId, "/employees/summary");
