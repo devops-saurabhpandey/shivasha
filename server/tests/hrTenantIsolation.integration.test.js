@@ -78,6 +78,10 @@ test("real MongoDB HR routes enforce tenant isolation, maker-checker and durable
     const employeeB = await HREmployee.create({
       companyId: companyB._id, employeeCode: "B-SEED", name: "Tenant B Employee", createdBy: otherCompanyUser._id
     });
+    await HREmployee.create([
+      { companyId: companyA._id, employeeCode: "A-ALPHA", name: "Alpha Search Employee", department: "Finance", status: "Active", workEmail: "alpha@example.test", createdBy: hrUser._id },
+      { companyId: companyA._id, employeeCode: "A-BETA", name: "Beta Search Employee", department: "Technology", status: "On leave", createdBy: hrUser._id }
+    ]);
     const attendanceA = await HRAttendance.create({
       companyId: companyA._id, employee: employeeA._id, date: "2026-10-01",
       status: "Present", recordedBy: hrUser._id
@@ -157,6 +161,35 @@ test("real MongoDB HR routes enforce tenant isolation, maker-checker and durable
       assert.ok(ids.includes(String(ownId)), path + " must return the selected tenant's record");
       assert.ok(!ids.includes(String(foreignId)), path + " must never return another tenant's record");
     }
+
+    // Optional employee pagination and filters remain company-scoped.
+    const firstPage = await call(hrUser, companyAId, "/employees?page=1&limit=1");
+    assert.equal(firstPage.status, 200);
+    assert.equal(firstPage.body.employees.length, 1);
+    assert.equal(firstPage.body.pagination.total, 3);
+    assert.equal(firstPage.body.pagination.page, 1);
+    assert.equal(firstPage.body.pagination.limit, 1);
+    assert.equal(firstPage.body.pagination.hasNextPage, true);
+    assert.equal(firstPage.body.pagination.hasPreviousPage, false);
+    const secondPage = await call(hrUser, companyAId, "/employees?page=2&limit=1");
+    assert.equal(secondPage.status, 200);
+    assert.equal(secondPage.body.employees.length, 1);
+    assert.notEqual(String(firstPage.body.employees[0]._id), String(secondPage.body.employees[0]._id));
+    assert.equal(secondPage.body.pagination.hasPreviousPage, true);
+    assert.equal(secondPage.body.pagination.total, 3, "pagination totals must exclude other companies");
+    const alphaSearch = await call(hrUser, companyAId, "/employees?search=Alpha");
+    assert.equal(alphaSearch.status, 200);
+    assert.equal(alphaSearch.body.employees.length, 1);
+    assert.equal(alphaSearch.body.employees[0].employeeCode, "A-ALPHA");
+    const financeFilter = await call(hrUser, companyAId, "/employees?department=Finance");
+    assert.equal(financeFilter.body.employees.length, 1);
+    assert.equal(financeFilter.body.employees[0].employeeCode, "A-ALPHA");
+    const leaveFilter = await call(hrUser, companyAId, "/employees?status=On%20leave");
+    assert.equal(leaveFilter.body.employees.length, 1);
+    assert.equal(leaveFilter.body.employees[0].employeeCode, "A-BETA");
+    assert.equal((await call(hrUser, companyAId, "/employees?page=0")).status, 400);
+    assert.equal((await call(hrUser, companyAId, "/employees?limit=101")).status, 400);
+    assert.equal((await call(hrUser, companyAId, "/employees?status=Unknown")).status, 400);
 
     // Tenant A cannot update or archive Tenant B's records, even with valid IDs.
     assert.equal((await call(hrUser, companyAId, "/employees/" + employeeB._id, "PATCH", { name: "Tampered" })).status, 404);
