@@ -56,8 +56,44 @@ async function respondNotFoundOrAuditBacklog(res, Model, filter, message) {
 
 router.get("/employees", async (req, res) => {
   try {
-    const employees = await HREmployee.find({ companyId: req.companyId, deletedAt: null }).sort({ createdAt: -1 }).lean();
-    res.json({ employees });
+    const filter = { companyId: req.companyId, deletedAt: null };
+    const paginated = ["page", "limit", "search", "department", "status"].some(key => req.query[key] !== undefined);
+    if (req.query.search !== undefined) {
+      const search = clean(req.query.search, 100);
+      if (search) {
+        const escaped = [...search].map(ch => "\\^$.*+?()[]{}|".includes(ch) ? "\\" + ch : ch).join("");
+        const pattern = new RegExp(escaped, "i");
+        filter.$or = [{ name: pattern }, { employeeCode: pattern }, { workEmail: pattern }];
+      }
+    }
+    if (req.query.department !== undefined) {
+      const department = clean(req.query.department, 80);
+      if (department) filter.department = department;
+    }
+    if (req.query.status !== undefined) {
+      const status = clean(req.query.status, 20);
+      if (!["Active", "On leave", "Inactive"].includes(status)) {
+        return res.status(400).json({ message: "Invalid employee status filter" });
+      }
+      filter.status = status;
+    }
+    if (!paginated) {
+      const employees = await HREmployee.find(filter).sort({ createdAt: -1 }).lean();
+      return res.json({ employees });
+    }
+    const page = Number(req.query.page ?? 1);
+    const limit = Number(req.query.limit ?? 25);
+    if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+      return res.status(400).json({ message: "Page must be positive and limit must be between 1 and 100" });
+    }
+    const [employees, total] = await Promise.all([
+      HREmployee.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+      HREmployee.countDocuments(filter)
+    ]);
+    return res.json({
+      employees,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit), hasNextPage: page * limit < total, hasPreviousPage: page > 1 }
+    });
   } catch { res.status(500).json({ message: "Could not load employees" }); }
 });
 
