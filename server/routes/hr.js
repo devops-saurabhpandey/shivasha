@@ -158,6 +158,72 @@ router.get("/employees/options", async (req, res) => {
   }
 });
 
+router.get("/payroll-estimate", async (req, res) => {
+  const page = Number(req.query.page ?? 1);
+  const limit = Number(req.query.limit ?? 25);
+  const rate = (key, fallback) => req.query[key] === undefined ? fallback :
+    String(req.query[key]).trim() === "" ? NaN : Number(req.query[key]);
+  const rates = {
+    pfEmployee: rate("pfEmployeeRate", 12), pfEmployer: rate("pfEmployerRate", 12),
+    esiEmployee: rate("esiEmployeeRate", 0.75), esiEmployer: rate("esiEmployerRate", 3.25)
+  };
+  if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+    return res.status(400).json({ message: "Page must be positive and limit must be between 1 and 100" });
+  }
+  if (Object.values(rates).some(value => !Number.isFinite(value) || value < 0 || value > 100)) {
+    return res.status(400).json({ message: "Payroll estimate rates must be between 0 and 100" });
+  }
+  try {
+    const match = { companyId: req.companyId, deletedAt: null, status: { $ne: "Inactive" } };
+    const [result] = await HREmployee.aggregate([
+      { $match: match },
+      { $addFields: {
+        _pfBase: { $add: [{ $ifNull: ["$basicSalary", 0] }, { $ifNull: ["$da", 0] }] },
+        _gross: { $ifNull: ["$monthlyGrossSalary", 0] }, _ctc: { $ifNull: ["$annualCtc", 0] }
+      } },
+      { $addFields: {
+        _employeePF: { $cond: ["$pfApplicable", { $multiply: ["$_pfBase", rates.pfEmployee / 100] }, 0] },
+        _employerPF: { $cond: ["$pfApplicable", { $multiply: ["$_pfBase", rates.pfEmployer / 100] }, 0] },
+        _employeeESIC: { $cond: ["$esiApplicable", { $multiply: ["$_gross", rates.esiEmployee / 100] }, 0] },
+        _employerESIC: { $cond: ["$esiApplicable", { $multiply: ["$_gross", rates.esiEmployer / 100] }, 0] }
+      } },
+      { $facet: {
+        rows: [
+          { $sort: { createdAt: -1, _id: -1 } }, { $skip: (page - 1) * limit }, { $limit: limit },
+          { $project: {
+            _id: 1, employeeCode: 1, name: 1, department: 1,
+            basicSalary: { $ifNull: ["$basicSalary", 0] }, hra: { $ifNull: ["$hra", 0] },
+            da: { $ifNull: ["$da", 0] }, otherAllowances: { $ifNull: ["$otherAllowances", 0] },
+            monthlyGrossSalary: "$_gross", annualCtc: "$_ctc",
+            employeePF: "$_employeePF", employerPF: "$_employerPF",
+            employeeESIC: "$_employeeESIC", employerESIC: "$_employerESIC",
+            estimatedNet: { $subtract: ["$_gross", { $add: ["$_employeePF", "$_employeeESIC"] }] }
+          } }
+        ],
+        totals: [
+          { $group: {
+            _id: null, employeeCount: { $sum: 1 }, gross: { $sum: "$_gross" }, annualCtc: { $sum: "$_ctc" },
+            employeePF: { $sum: "$_employeePF" }, employerPF: { $sum: "$_employerPF" },
+            employeeESIC: { $sum: "$_employeeESIC" }, employerESIC: { $sum: "$_employerESIC" },
+            estimatedNet: { $sum: { $subtract: ["$_gross", { $add: ["$_employeePF", "$_employeeESIC"] }] } }
+          } }, { $project: { _id: 0 } }
+        ]
+      } }
+    ]);
+    const totals = result?.totals?.[0] || {
+      employeeCount: 0, gross: 0, annualCtc: 0, employeePF: 0, employerPF: 0,
+      employeeESIC: 0, employerESIC: 0, estimatedNet: 0
+    };
+    return res.json({
+      employees: result?.rows || [], rates, totals,
+      pagination: { page, limit, total: totals.employeeCount, totalPages: Math.ceil(totals.employeeCount / limit),
+        hasNextPage: page * limit < totals.employeeCount, hasPreviousPage: page > 1 }
+    });
+  } catch {
+    return res.status(500).json({ message: "Could not calculate payroll estimate" });
+  }
+});
+
 router.post("/employees", async (req, res) => {
   try {
     const employeeCode = clean(req.body?.employeeCode, 30);
