@@ -227,6 +227,8 @@ test("real MongoDB HR routes enforce tenant isolation, maker-checker and durable
     await HREmployee.updateOne({ _id: employeeA._id, companyId: companyA._id }, {
       $set: { monthlyGrossSalary: 30000, annualCtc: 360000, basicSalary: 15000, da: 1000, pfApplicable: true, esiApplicable: true }
     });
+    const updatedEmployeeSummary = await call(hrUser, companyAId, "/employees/summary");
+    assert.equal(updatedEmployeeSummary.body.totals.activeMonthlyGross, 30000);
     const payrollEstimate = await call(hrUser, companyAId, "/payroll-estimate?page=1&limit=1");
     assert.equal(payrollEstimate.status, 200);
     assert.equal(payrollEstimate.body.pagination.total, 3);
