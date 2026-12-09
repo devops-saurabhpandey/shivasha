@@ -137,6 +137,27 @@ router.get("/employees/summary", async (req, res) => {
   }
 });
 
+router.get("/employees/options", async (req, res) => {
+  try {
+    const filter = { companyId: req.companyId, deletedAt: null };
+    if (req.query.status !== "all") filter.status = { $ne: "Inactive" };
+    const search = clean(req.query.search, 100);
+    if (search) {
+      const escaped = [...search].map(ch => "\\^$.*+?()[]{}|".includes(ch) ? "\\" + ch : ch).join("");
+      const pattern = new RegExp(escaped, "i");
+      filter.$or = [{ name: pattern }, { employeeCode: pattern }];
+    }
+    const employees = await HREmployee.find(filter)
+      .select("_id employeeCode name department status")
+      .sort({ name: 1, _id: 1 })
+      .limit(500)
+      .lean();
+    return res.json({ employees });
+  } catch {
+    return res.status(500).json({ message: "Could not load employee options" });
+  }
+});
+
 router.post("/employees", async (req, res) => {
   try {
     const employeeCode = clean(req.body?.employeeCode, 30);
