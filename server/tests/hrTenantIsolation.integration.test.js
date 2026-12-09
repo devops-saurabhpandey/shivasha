@@ -162,6 +162,20 @@ test("real MongoDB HR routes enforce tenant isolation, maker-checker and durable
       assert.ok(!ids.includes(String(foreignId)), path + " must never return another tenant's record");
     }
 
+    // Aggregated employee summaries are tenant-scoped and do not return employee PII.
+    const employeeSummary = await call(hrUser, companyAId, "/employees/summary");
+    assert.equal(employeeSummary.status, 200);
+    assert.equal(employeeSummary.body.totals.total, 3);
+    assert.equal(employeeSummary.body.totals.active, 2);
+    assert.equal(employeeSummary.body.totals.onLeave, 1);
+    assert.equal(employeeSummary.body.totals.monthlyGross, 0);
+    assert.equal(employeeSummary.body.departments.length, 3);
+    assert.ok(employeeSummary.body.departments.every(row => !("name" in row) && !("workEmail" in row)));
+    const otherSummary = await call(otherCompanyUser, companyBId, "/employees/summary");
+    assert.equal(otherSummary.status, 200);
+    assert.equal(otherSummary.body.totals.total, 1);
+    assert.equal(otherSummary.body.departments.length, 1);
+
     // Optional employee pagination and filters remain company-scoped.
     const firstPage = await call(hrUser, companyAId, "/employees?page=1&limit=1");
     assert.equal(firstPage.status, 200);
