@@ -169,6 +169,7 @@ test("real MongoDB HR routes enforce tenant isolation, maker-checker and durable
     assert.equal(employeeSummary.body.totals.active, 2);
     assert.equal(employeeSummary.body.totals.onLeave, 1);
     assert.equal(employeeSummary.body.totals.monthlyGross, 0);
+    assert.equal(employeeSummary.body.totals.activeMonthlyGross, 0);
     assert.equal(employeeSummary.body.departments.length, 3);
     assert.ok(employeeSummary.body.departments.every(row => !("name" in row) && !("workEmail" in row)));
     const otherSummary = await call(otherCompanyUser, companyBId, "/employees/summary");
