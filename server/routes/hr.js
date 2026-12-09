@@ -370,6 +370,15 @@ router.get("/attendance", async (req, res) => {
   } catch { res.status(500).json({ message: "Could not load attendance" }); }
 });
 
+router.get("/attendance/summary", async (req, res) => {
+  const date = clean(req.query.date, 10);
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return res.status(400).json({ message: "Valid summary date is required" });
+  try {
+    const present = await HRAttendance.countDocuments({ companyId: req.companyId, deletedAt: null, date, status: { $in: ["Present", "Work from home"] } });
+    return res.json({ date, present });
+  } catch { return res.status(500).json({ message: "Could not load attendance summary" }); }
+});
+
 router.post("/attendance", async (req, res) => {
   const employeeId = String(req.body?.employeeId || "");
   const date = clean(req.body?.date, 10);
@@ -440,6 +449,13 @@ router.get("/leaves", async (req, res) => {
     ]);
     return res.json({ leaves, pagination: { page, limit, total, totalPages: Math.ceil(total / limit), hasNextPage: page * limit < total, hasPreviousPage: page > 1 } });
   } catch { res.status(500).json({ message: "Could not load leave requests" }); }
+});
+
+router.get("/leaves/summary", async (req, res) => {
+  try {
+    const pending = await HRLeave.countDocuments({ companyId: req.companyId, deletedAt: null, status: "Pending" });
+    return res.json({ pending });
+  } catch { return res.status(500).json({ message: "Could not load leave summary" }); }
 });
 
 router.post("/leaves", async (req, res) => {
