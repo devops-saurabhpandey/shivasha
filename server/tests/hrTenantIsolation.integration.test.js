@@ -222,6 +222,32 @@ test("real MongoDB HR routes enforce tenant isolation, maker-checker and durable
     assert.equal((await call(hrUser, companyAId, "/employees?limit=101")).status, 400);
     assert.equal((await call(hrUser, companyAId, "/employees?status=Unknown")).status, 400);
 
+    // Payroll estimates are aggregated over all eligible employees, paginated, and tenant-scoped.
+    await HREmployee.updateOne({ _id: employeeA._id, companyId: companyA._id }, {
+      $set: { monthlyGrossSalary: 30000, annualCtc: 360000, basicSalary: 15000, da: 1000, pfApplicable: true, esiApplicable: true }
+    });
+    const payrollEstimate = await call(hrUser, companyAId, "/payroll-estimate?page=1&limit=1");
+    assert.equal(payrollEstimate.status, 200);
+    assert.equal(payrollEstimate.body.pagination.total, 3);
+    assert.equal(payrollEstimate.body.employees.length, 1);
+    assert.equal(payrollEstimate.body.totals.employeeCount, 3);
+    assert.equal(payrollEstimate.body.totals.gross, 30000);
+    assert.equal(payrollEstimate.body.totals.annualCtc, 360000);
+    assert.equal(payrollEstimate.body.totals.employeePF, 1920);
+    assert.equal(payrollEstimate.body.totals.employerPF, 1920);
+    assert.equal(payrollEstimate.body.totals.employeeESIC, 225);
+    assert.equal(payrollEstimate.body.totals.employerESIC, 975);
+    assert.equal(payrollEstimate.body.totals.estimatedNet, 27855);
+    const payrollEstimatePage2 = await call(hrUser, companyAId, "/payroll-estimate?page=2&limit=1");
+    assert.equal(payrollEstimatePage2.body.employees.length, 1);
+    assert.equal(payrollEstimatePage2.body.pagination.total, 3);
+    assert.equal((await call(hrUser, companyAId, "/payroll-estimate?pfEmployeeRate=101")).status, 400);
+    assert.equal((await call(hrUser, companyAId, "/payroll-estimate?limit=101")).status, 400);
+    const foreignPayrollEstimate = await call(otherCompanyUser, companyBId, "/payroll-estimate");
+    assert.equal(foreignPayrollEstimate.status, 200);
+    assert.equal(foreignPayrollEstimate.body.totals.employeeCount, 1);
+    assert.equal(foreignPayrollEstimate.body.totals.gross, 0);
+
     // Tenant A cannot update or archive Tenant B's records, even with valid IDs.
     assert.equal((await call(hrUser, companyAId, "/employees/" + employeeB._id, "PATCH", { name: "Tampered" })).status, 404);
     assert.equal((await call(hrUser, companyAId, "/employees/" + employeeB._id, "DELETE")).status, 404);
