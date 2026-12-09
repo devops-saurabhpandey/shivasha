@@ -110,9 +110,10 @@ router.get("/employees/summary", async (req, res) => {
             onLeave: { $sum: { $cond: [{ $eq: ["$status", "On leave"] }, 1, 0] } },
             inactive: { $sum: { $cond: [{ $eq: ["$status", "Inactive"] }, 1, 0] } },
             monthlyGross: { $sum: { $ifNull: ["$monthlyGrossSalary", 0] } },
+            activeMonthlyGross: { $sum: { $cond: [{ $eq: ["$status", "Active"] }, { $ifNull: ["$monthlyGrossSalary", 0] }, 0] } },
             annualCtc: { $sum: { $ifNull: ["$annualCtc", 0] } }
           } },
-          { $project: { _id: 0, total: 1, active: 1, onLeave: 1, inactive: 1, monthlyGross: 1, annualCtc: 1 } }
+          { $project: { _id: 0, total: 1, active: 1, onLeave: 1, inactive: 1, monthlyGross: 1, activeMonthlyGross: 1, annualCtc: 1 } }
         ],
         departments: [
           { $group: {
@@ -129,7 +130,7 @@ router.get("/employees/summary", async (req, res) => {
       } }
     ]);
     return res.json({
-      totals: summary?.totals?.[0] || { total: 0, active: 0, onLeave: 0, inactive: 0, monthlyGross: 0, annualCtc: 0 },
+      totals: summary?.totals?.[0] || { total: 0, active: 0, onLeave: 0, inactive: 0, monthlyGross: 0, activeMonthlyGross: 0, annualCtc: 0 },
       departments: summary?.departments || []
     });
   } catch {
