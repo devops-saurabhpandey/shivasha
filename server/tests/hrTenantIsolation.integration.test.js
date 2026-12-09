@@ -187,7 +187,7 @@ test("real MongoDB HR routes enforce tenant isolation, maker-checker and durable
     const foreignOptions = await call(otherCompanyUser, companyBId, "/employees/options?status=all");
     assert.equal(foreignOptions.status, 200);
     assert.equal(foreignOptions.body.employees.length, 1);
-    assert.equal(foreignOptions.body.employees[0].employeeCode, "B-GAMMA");
+    assert.equal(foreignOptions.body.employees[0].employeeCode, "B-SEED");
     const searchedOptions = await call(hrUser, companyAId, "/employees/options?search=Alpha");
     assert.equal(searchedOptions.status, 200);
     assert.equal(searchedOptions.body.employees.length, 1);
