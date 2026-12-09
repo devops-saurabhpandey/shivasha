@@ -170,6 +170,18 @@ test("real MongoDB HR routes enforce tenant isolation, maker-checker and durable
       assert.ok(!ids.includes(String(foreignId)), path + " must never return another tenant's record");
     }
 
+    const attendanceSummary = await call(hrUser, companyAId, "/attendance/summary?date=2026-10-01");
+    assert.equal(attendanceSummary.status, 200);
+    assert.equal(attendanceSummary.body.present, 1);
+    const foreignAttendanceSummary = await call(otherCompanyUser, companyBId, "/attendance/summary?date=2026-10-01");
+    assert.equal(foreignAttendanceSummary.body.present, 1);
+    const leaveSummary = await call(hrUser, companyAId, "/leaves/summary");
+    assert.equal(leaveSummary.status, 200);
+    assert.equal(leaveSummary.body.pending, 2);
+    const foreignLeaveSummary = await call(otherCompanyUser, companyBId, "/leaves/summary");
+    assert.equal(foreignLeaveSummary.body.pending, 1);
+    assert.equal((await call(hrUser, companyAId, "/attendance/summary?date=bad")).status, 400);
+
     // Attendance and leave pagination are stable, bounded, and tenant-scoped.
     for (const [path, key] of [["/attendance", "attendance"], ["/leaves", "leaves"]]) {
       const first = await call(hrUser, companyAId, path + "?page=1&limit=1");
