@@ -176,6 +176,23 @@ test("real MongoDB HR routes enforce tenant isolation, maker-checker and durable
     assert.equal(otherSummary.body.totals.total, 1);
     assert.equal(otherSummary.body.departments.length, 1);
 
+    // Employee lookup options are small, company-scoped, and omit payroll/PII fields.
+    const employeeOptions = await call(hrUser, companyAId, "/employees/options?status=all");
+    assert.equal(employeeOptions.status, 200);
+    assert.equal(employeeOptions.body.employees.length, 3);
+    assert.ok(employeeOptions.body.employees.every(row =>
+      ["_id", "employeeCode", "name", "department", "status"].every(key => key in row) &&
+      !("workEmail" in row) && !("monthlyGrossSalary" in row) && !("annualCtc" in row)
+    ));
+    const foreignOptions = await call(otherCompanyUser, companyBId, "/employees/options?status=all");
+    assert.equal(foreignOptions.status, 200);
+    assert.equal(foreignOptions.body.employees.length, 1);
+    assert.equal(foreignOptions.body.employees[0].employeeCode, "B-GAMMA");
+    const searchedOptions = await call(hrUser, companyAId, "/employees/options?search=Alpha");
+    assert.equal(searchedOptions.status, 200);
+    assert.equal(searchedOptions.body.employees.length, 1);
+    assert.equal(searchedOptions.body.employees[0].employeeCode, "A-ALPHA");
+
     // Optional employee pagination and filters remain company-scoped.
     const firstPage = await call(hrUser, companyAId, "/employees?page=1&limit=1");
     assert.equal(firstPage.status, 200);
