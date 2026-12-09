@@ -142,8 +142,12 @@ $("export").addEventListener("click",async()=>{
   for(let page=2;page<=pages;page++){const result=await api("/api/hr/employees?page="+page+"&limit=100");employees.push(...(result.employees||[]).map(normalizeEmployee))}
   const rows=[["Record Type","Employee","Employee ID","Department","Date / Period","Status","Details","Monthly Salary INR","Annual CTC INR"]];
   employees.forEach(e=>rows.push(["Employee",e.name,e.empid,e.department,e.joining,e.status,e.job,e.salary,e.ctc]));
-  db.attendance.forEach(a=>{const e=employees.find(x=>x.id===a.employeeId)||employee(a.employeeId);rows.push(["Attendance",a.employeeName||e?.name||"",a.employeeCode||e?.empid||"",e?.department||"",a.date,a.status,a.note||"",e?.salary||0,e?.ctc||0])});
-  db.leaves.forEach(l=>{const e=employees.find(x=>x.id===l.employeeId)||employee(l.employeeId);rows.push(["Leave",l.employeeName||e?.name||"",l.employeeCode||e?.empid||"",e?.department||"",l.from+" to "+l.to,l.status,l.type+" — "+l.reason,e?.salary||0,e?.ctc||0])});
+  const attendanceFirst=await api("/api/hr/attendance?page=1&limit=100"),attendanceRows=[...(attendanceFirst.attendance||[])];
+  for(let page=2;page<=(attendanceFirst.pagination?.totalPages||0);page++){const result=await api("/api/hr/attendance?page="+page+"&limit=100");attendanceRows.push(...(result.attendance||[]))}
+  attendanceRows.map(normalizeAttendance).forEach(a=>{const e=employees.find(x=>x.id===a.employeeId);rows.push(["Attendance",a.employeeName||e?.name||"",a.employeeCode||e?.empid||"",e?.department||"",a.date,a.status,a.note||"",e?.salary||0,e?.ctc||0])});
+  const leaveFirst=await api("/api/hr/leaves?page=1&limit=100"),leaveRows=[...(leaveFirst.leaves||[])];
+  for(let page=2;page<=(leaveFirst.pagination?.totalPages||0);page++){const result=await api("/api/hr/leaves?page="+page+"&limit=100");leaveRows.push(...(result.leaves||[]))}
+  leaveRows.map(normalizeLeave).forEach(l=>{const e=employees.find(x=>x.id===l.employeeId);rows.push(["Leave",l.employeeName||e?.name||"",l.employeeCode||e?.empid||"",e?.department||"",l.from+" to "+l.to,l.status,l.type+" — "+l.reason,e?.salary||0,e?.ctc||0])});
   const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
   const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="shivasha-hr-export.csv";a.click();URL.revokeObjectURL(url);
  }catch(error){alert("Export failed: "+error.message)}finally{button.disabled=false;button.textContent=original}
