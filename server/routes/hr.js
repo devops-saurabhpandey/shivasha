@@ -97,6 +97,46 @@ router.get("/employees", async (req, res) => {
   } catch { res.status(500).json({ message: "Could not load employees" }); }
 });
 
+router.get("/employees/summary", async (req, res) => {
+  try {
+    const match = { companyId: req.companyId, deletedAt: null };
+    const [summary] = await HREmployee.aggregate([
+      { $match: match },
+      { $facet: {
+        totals: [
+          { $group: {
+            _id: null, total: { $sum: 1 },
+            active: { $sum: { $cond: [{ $eq: ["$status", "Active"] }, 1, 0] } },
+            onLeave: { $sum: { $cond: [{ $eq: ["$status", "On leave"] }, 1, 0] } },
+            inactive: { $sum: { $cond: [{ $eq: ["$status", "Inactive"] }, 1, 0] } },
+            monthlyGross: { $sum: { $ifNull: ["$monthlyGrossSalary", 0] } },
+            annualCtc: { $sum: { $ifNull: ["$annualCtc", 0] } }
+          } },
+          { $project: { _id: 0, total: 1, active: 1, onLeave: 1, inactive: 1, monthlyGross: 1, annualCtc: 1 } }
+        ],
+        departments: [
+          { $group: {
+            _id: { $ifNull: ["$department", "Other"] }, total: { $sum: 1 },
+            active: { $sum: { $cond: [{ $eq: ["$status", "Active"] }, 1, 0] } },
+            onLeave: { $sum: { $cond: [{ $eq: ["$status", "On leave"] }, 1, 0] } },
+            inactive: { $sum: { $cond: [{ $eq: ["$status", "Inactive"] }, 1, 0] } },
+            monthlyGross: { $sum: { $ifNull: ["$monthlyGrossSalary", 0] } },
+            annualCtc: { $sum: { $ifNull: ["$annualCtc", 0] } }
+          } },
+          { $project: { _id: 0, department: "$_id", total: 1, active: 1, onLeave: 1, inactive: 1, monthlyGross: 1, annualCtc: 1 } },
+          { $sort: { department: 1 } }
+        ]
+      } }
+    ]);
+    return res.json({
+      totals: summary?.totals?.[0] || { total: 0, active: 0, onLeave: 0, inactive: 0, monthlyGross: 0, annualCtc: 0 },
+      departments: summary?.departments || []
+    });
+  } catch {
+    return res.status(500).json({ message: "Could not load employee summary" });
+  }
+});
+
 router.post("/employees", async (req, res) => {
   try {
     const employeeCode = clean(req.body?.employeeCode, 30);
