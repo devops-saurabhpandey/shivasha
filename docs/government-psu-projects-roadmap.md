@@ -19,11 +19,28 @@ The portfolio must demonstrate production-minded software engineering while usin
 9. **Aircraft component lifecycle simulation (HAL-inspired):** synthetic component records, maintenance history, inspection due dates, and traceability. No real aircraft or restricted technical data.
 10. **Telecom network operations simulation (RailTel-inspired):** synthetic network topology, service health, incident tickets, SLA dashboards, and security event triage.
 
+## Verified repository baseline and architecture gates
+
+The following is the observed repository state at the time this roadmap was reviewed; it is not a claim that the target architecture is already production-ready.
+
+- The existing `shivasha` application currently uses a React/Vite frontend and a Node.js/Express API backed by MongoDB/Mongoose. Its existing modules should be preserved; do not silently add another MongoDB-dependent module for this portfolio.
+- The separate `shivasha-ciam-cloud-security` repository documents a self-hosted Keycloak identity provider, with PostgreSQL for Keycloak's identity data. It is a development foundation and its README lists production-readiness work still outstanding. Do not confuse Keycloak's own identity-store database with the application data platform.
+- The separate `shivasha-master-dashboard` repository documents Shivasha DB / Shivasha Lite v1 as an append-only JSONL journal with a single-process document API. Its own documentation identifies important MVP limits: no multi-node writers, distributed transactions, tenant-aware multi-user authorization, or production certification.
+- The separate `shivasha-secure-cloud-server` repository describes an early single-process prototype, without tenant isolation or a live CIAM connection. It is not yet a production hosting platform.
+
+### Mandatory pre-implementation gates
+
+1. Define and review a versioned Shivasha SQL / Shivasha DB contract for records, queries, indexes, constraints, transactions, concurrency, pagination, backups, restore, and schema evolution. Document unsupported capabilities honestly.
+2. Prove the database service's durability, crash recovery, concurrent access behavior, authorization boundary, tenant isolation, backup/restore, and performance with automated tests before using it for operational application data.
+3. Define the supported CIAM integration contract for OIDC token validation, application audience/client, tenant membership, role mapping, token expiry/revocation behavior, and audit identity. Verify it end to end.
+4. Decide the approved deployment topology on Shivasha-controlled hardware/network, including secrets, TLS termination, monitoring, backup location, recovery objectives, and rollback.
+5. Only after gates 1–4 pass, implement persistent NTPC-simulation APIs against the approved Shivasha DB interface. Until then, any UI prototype must use clearly synthetic, non-persistent fixtures and must not imply production readiness.
+
 ## Shared engineering baseline
 
 - SHIVASHA-owned compute, network, identity, control plane, and storage as they become available; no public-cloud dependency or paid deployment without explicit approval.
 - SHIVASHA CIAM for authentication and app membership; company/tenant-scoped authorization and least privilege.
-- SHIVASHA DB / SHIVASHA SQL as the target data platform. Do not silently substitute PostgreSQL, MongoDB, Firebase, or another external database.
+- SHIVASHA DB / SHIVASHA SQL as the target application data platform. Do not silently substitute PostgreSQL, MongoDB, Firebase, or another external database for application data.
 - API contracts, input validation, audit events, backups, restore drills, observability, and documented retention.
 - Responsive web dashboard with accessible tables, filters, exports, and role-aware views.
 - Automated unit, integration, authorization, migration, load, and security tests.
@@ -35,11 +52,12 @@ The portfolio must demonstrate production-minded software engineering while usin
 ### Phase 0 — portfolio foundation
 - Confirm repository and shared-core placement; avoid duplicate repositories.
 - Define reusable tenant, user, role, audit, asset, work-order, inventory, incident, and reporting concepts.
-- Record SHIVASHA DB / SHIVASHA SQL readiness gaps before implementation.
+- Complete the mandatory architecture gates above and record any remaining readiness gaps.
 - Add threat model, data classification, test strategy, and demo-data policy.
 
 ### Phase 1 — Project 1: power generation operations simulation
-Build a read-only simulation first:
+
+Build a read-only simulation first, after the architecture gates pass:
 - Plant, unit, equipment, and sensor catalogue.
 - Synthetic telemetry ingestion and time-series views.
 - Threshold-based alarms with acknowledgement and audit trail.
@@ -48,6 +66,7 @@ Build a read-only simulation first:
 - Predictive-maintenance model only after baseline data quality and evaluation are established; show confidence and limitations.
 
 ### Acceptance criteria for Project 1
+
 - Demo data is visibly synthetic and cannot be confused with live plant telemetry.
 - No write path to real industrial control systems; no OT/SCADA connectivity.
 - Tenant and role isolation is tested.
