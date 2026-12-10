@@ -132,8 +132,8 @@ Profiles may change layout density and composition, not the shared semantic mean
 ## 12. Delivery sequence
 
 1. Foundation tokens and typography — this change.
-2. CSS variable export and a small framework-neutral token package.
-3. Accessible shared primitives and component documentation.
+2. CSS variable export and a small framework-neutral token package — initial CSS token export added.
+3. Accessible shared primitives and component documentation — initial React primitives and usage guide added.
 4. Storybook-like local component showcase or equivalent self-hosted preview.
 5. Pilot integration in one Shivasha application.
 6. Regression, accessibility and mobile QA before wider rollout.
@@ -142,6 +142,6 @@ Profiles may change layout density and composition, not the shared semantic mean
 
 - [x] Brand, color, typography, spacing, breakpoints and interaction foundations documented.
 - [x] Machine-readable token source added.
-- [ ] Automated token validation and CSS export added.
-- [ ] Shared component library implemented.
+- [x] CSS token export added; automated token validation remains pending.
+- [x] Initial React component library implemented (Button, TextField, Card, Badge, Alert, DataTable).
 - [ ] First application pilot completed and verified.
