@@ -202,6 +202,27 @@ test("real MongoDB HR routes enforce tenant isolation, maker-checker and durable
     assert.equal((await call(hrUser, companyAId, "/attendance?page=0&limit=10")).status, 400);
     assert.equal((await call(hrUser, companyAId, "/leaves?page=1&limit=101")).status, 400);
 
+    const attendanceByDate = await call(hrUser, companyAId, "/attendance?date=2026-10-01");
+    assert.equal(attendanceByDate.status, 200);
+    assert.equal(attendanceByDate.body.pagination.total, 1);
+    assert.equal(String(attendanceByDate.body.attendance[0]._id), String(attendanceA._id));
+    const attendanceByEmployee = await call(hrUser, companyAId, "/attendance?employeeId=" + employeeA._id);
+    assert.equal(attendanceByEmployee.body.pagination.total, 2);
+    const attendanceByStatus = await call(hrUser, companyAId, "/attendance?status=Absent");
+    assert.equal(attendanceByStatus.body.pagination.total, 1);
+    const foreignAttendanceFilter = await call(otherCompanyUser, companyBId, "/attendance?employeeId=" + employeeA._id);
+    assert.equal(foreignAttendanceFilter.body.pagination.total, 0);
+    assert.equal((await call(hrUser, companyAId, "/attendance?date=not-a-date")).status, 400);
+    assert.equal((await call(hrUser, companyAId, "/attendance?employeeId=invalid")).status, 400);
+    assert.equal((await call(hrUser, companyAId, "/attendance?status=Unknown")).status, 400);
+
+    const pendingLeaves = await call(hrUser, companyAId, "/leaves?status=Pending");
+    assert.equal(pendingLeaves.status, 200);
+    assert.equal(pendingLeaves.body.pagination.total, 2);
+    const foreignApprovedFilter = await call(otherCompanyUser, companyBId, "/leaves?status=Approved");
+    assert.equal(foreignApprovedFilter.body.pagination.total, 0);
+    assert.equal((await call(hrUser, companyAId, "/leaves?status=Unknown")).status, 400);
+
     // Aggregated employee summaries are tenant-scoped and do not return employee PII.
     const employeeSummary = await call(hrUser, companyAId, "/employees/summary");
     assert.equal(employeeSummary.status, 200);
