@@ -354,7 +354,20 @@ router.delete("/employees/:id", async (req, res) => {
 router.get("/attendance", async (req, res) => {
   try {
     const filter = { companyId: req.companyId, deletedAt: null };
-    const paginated = ["page", "limit"].some(key => req.query[key] !== undefined);
+    if (req.query.date !== undefined) {
+      const date = clean(req.query.date, 10);
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return res.status(400).json({ message: "Valid attendance filter date is required" });
+      filter.date = date;
+    }
+    if (req.query.employeeId !== undefined) {
+      if (!validId(req.query.employeeId)) return res.status(400).json({ message: "Valid employee filter is required" });
+      filter.employee = req.query.employeeId;
+    }
+    if (req.query.status !== undefined) {
+      if (!["Present", "Absent", "Half day", "Work from home", "Holiday"].includes(req.query.status)) return res.status(400).json({ message: "Invalid attendance filter status" });
+      filter.status = req.query.status;
+    }
+    const paginated = ["page", "limit", "date", "employeeId", "status"].some(key => req.query[key] !== undefined);
     if (!paginated) {
       return res.json({ attendance: await HRAttendance.find(filter).populate("employee", "employeeCode name department").sort({ date: -1 }).limit(1000).lean() });
     }
@@ -435,7 +448,11 @@ router.delete("/attendance/:id", async (req, res) => {
 router.get("/leaves", async (req, res) => {
   try {
     const filter = { companyId: req.companyId, deletedAt: null };
-    const paginated = ["page", "limit"].some(key => req.query[key] !== undefined);
+    if (req.query.status !== undefined) {
+      if (!["Pending", "Approved", "Rejected"].includes(req.query.status)) return res.status(400).json({ message: "Invalid leave filter status" });
+      filter.status = req.query.status;
+    }
+    const paginated = ["page", "limit", "status"].some(key => req.query[key] !== undefined);
     if (!paginated) {
       return res.json({ leaves: await HRLeave.find(filter).populate("employee", "employeeCode name department").sort({ createdAt: -1 }).limit(1000).lean() });
     }
