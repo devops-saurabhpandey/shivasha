@@ -177,3 +177,29 @@ Use tenant-scoped, normalized tables. Exact columns, types and constraints must 
 - **Production readiness:** Not established.
 
 This audit is a source-based engineering assessment, not a claim that the HR app is deployed, compliant, or ready for customer payroll.
+
+
+## 9. Shivasha Cloud / Shivasha SQL platform readiness check
+
+The existing `shivasha-secure-cloud-server` repository was also inspected because HR cannot be migrated safely without a verified target data platform.
+
+Its current README and implementation describe **Shivasha Lite**, an encrypted-optional, append-only JSONL journal backed by a local file and in-memory `Map`. The API uses one global bearer token and has no tenant isolation or per-app authorization. The README explicitly calls it an early single-process prototype and says it is not a production customer-hosting service. Its roadmap still lists secure single-node operations, the control plane, developer platform and customer-ready tenant isolation as incomplete phases.
+
+The inspected implementation confirms:
+- `server/index.js` instantiates `ShivashaLite` against a journal file.
+- `server/shivasha-lite.js` replays JSONL events into an in-memory `Map`, appends file records and exposes basic collection/document operations.
+- It is not a relational SQL engine and does not currently provide relational constraints, SQL transactions, tenant-scoped row security or a transactional outbox.
+
+**New finding HR-07 — Shivasha SQL target is not yet evidenced as implemented.**  
+**Severity: Critical architecture blocker | Confidence: High | Status: Confirmed from the inspected Cloud repository.**
+
+The target Shivasha SQL platform cannot be treated as an available migration destination based on the current Shivasha Cloud prototype. HR migration must not be started by pretending the JSONL journal is SQL or by adding MongoDB/PostgreSQL/SQLite as a temporary production fallback.
+
+**Required platform sequence before HR data migration:**
+1. Define the Shivasha SQL engine contract and supported SQL/data types, constraints, indexes, transactions, isolation and migration semantics.
+2. Implement the SQL storage engine/API within Shivasha-owned infrastructure and add authentication, per-app authorization, tenant isolation, auditability and backups.
+3. Prove transaction behavior, crash recovery, concurrency, backup/restore and query/index performance with repeatable tests.
+4. Publish a versioned, least-privilege HR data-access adapter; HR must not connect directly to a global owner-token endpoint.
+5. Only then finalize HR DDL, migration tooling, reconciliation and rollback.
+
+Until that platform gate is met, the SQL schema in section 5 is a **logical target model only**, not an executable migration plan.
