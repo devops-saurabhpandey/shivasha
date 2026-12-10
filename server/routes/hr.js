@@ -372,7 +372,7 @@ router.get("/attendance", async (req, res) => {
 
 router.get("/attendance/summary", async (req, res) => {
   const date = clean(req.query.date, 10);
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return res.status(400).json({ message: "Valid summary date is required" });
+  if (!/^\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return res.status(400).json({ message: "Valid summary date is required" });
   try {
     const present = await HRAttendance.countDocuments({ companyId: req.companyId, deletedAt: null, date, status: { $in: ["Present", "Work from home"] } });
     return res.json({ date, present });
