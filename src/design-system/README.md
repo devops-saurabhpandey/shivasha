@@ -11,7 +11,7 @@ This folder contains the first reusable React primitives for the Shivasha Global
 
 ## Usage
 
-Import the components from this folder and import the stylesheet once in the consuming application entry point:
+Import the components from this folder. The component module imports its stylesheet automatically:
 
 ```jsx
 import { Button, TextField, Card, Badge, Alert, DataTable } from "./design-system";
