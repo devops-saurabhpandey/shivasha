@@ -1,0 +1,21 @@
+:root {
+  --sgds-brand-navy: #102A43;
+  --sgds-brand-navy-hover: #243B53;
+  --sgds-brand-gold: #D4A84F;
+  --sgds-canvas: #F4F7FA;
+  --sgds-surface: #FFFFFF;
+  --sgds-neutral-50: #F4F7FA;
+  --sgds-neutral-100: #E9EFF5;
+  --sgds-border: #CBD5E1;
+  --sgds-text: #172B4D;
+  --sgds-muted: #526579;
+  --sgds-success: #16865B;
+  --sgds-warning: #A65F00;
+  --sgds-danger: #C0392B;
+  --sgds-info: #2463A6;
+  --sgds-font-family: Inter, "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+  --sgds-control-height: 40px;
+  --sgds-radius: 10px;
+  --sgds-radius-lg: 16px;
+  --sgds-shadow: 0 8px 24px rgb(16 42 67 / 7%);
+}
