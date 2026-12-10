@@ -197,3 +197,61 @@ The seven-app architecture is implemented only when:
 - Each app meets its own acceptance criteria.
 
 **Architecture decision:** Shivasha Global consists of seven independent applications connected by one Shivasha Global Core. This supersedes the former single-app and four-app planning descriptions.
+
+
+## 4A. Canonical frontend route plan
+
+The following route paths are the planned destinations for the 47 menu entries. They are route specifications, **not claims that these routes are implemented or currently navigable**. Keep paths app-local because each app has its own website origin.
+
+| App | Menu entry | Planned path |
+|---|---|---|
+| Social | Home / Community | `/` |
+| Social | Discover People | `/discover` |
+| Social | Create Post | `/create` |
+| Social | Messages | `/messages` |
+| Social | Saved Posts | `/saved` |
+| Social | My Profile | `/profile` |
+| Social | Live Video | `/live` |
+| Social | Content Studio | `/content-studio` |
+| Social | Cinematic AI Video Studio | `/cinematic-video` |
+| Social | YouTube Automation | `/youtube-automation` |
+| Business | Marketing + Sales Platform | `/marketing-sales` |
+| Business | AI Sales Agent | `/ai-sales-agent` |
+| Business | Advertise on Shivasha | `/advertising` |
+| Business | HR & People Management | `/hr` |
+| Business | CRM & Customer Leads | `/crm` |
+| Business | MIS Reports | `/mis-reports` |
+| Business | Products & Services | `/products-services` |
+| Business | Business & Law AI | `/business-law-ai` |
+| Business | Admin / Company Tools | `/admin` |
+| Marketing | SHIVASHA Marketing | `/` |
+| Marketing | AI Customer Finder | `/customer-finder` |
+| Marketing | Visitors Attractor AI | `/visitor-attractor` |
+| Marketing | UI/UX Designer | `/ui-ux-designer` |
+| Edutech | Education & 12 Houses | `/education-12-houses` |
+| Edutech | Science Learning | `/science` |
+| Edutech | Technology Learning | `/technology` |
+| Edutech | Current Affairs | `/current-affairs` |
+| Edutech | All World Degree Courses | `/degree-courses` |
+| Edutech | Learning Academy | `/academy` |
+| Edutech | Software & Learning Directory | `/directory` |
+| Finance & Enterprise | Tax & Professional Calculators | `/calculators` |
+| Finance & Enterprise | Money Management | `/money-management` |
+| Finance & Enterprise | Creator Earnings | `/creator-earnings` |
+| Finance & Enterprise | Affiliate Partner Centre | `/affiliate-centre` |
+| Finance & Enterprise | Membership & Plans | `/membership` |
+| AI & Wellness | AI Prompt Library | `/prompt-library` |
+| AI & Wellness | SHIVASHA AI Assistant | `/assistant` |
+| AI & Wellness | AI Ayurvedic Help | `/ayurvedic-help` |
+| AI & Wellness | AI Business Assistance | `/business-assistance` |
+| AI & Wellness | AI Career Guide | `/career-guide` |
+| Spiritual | Daily Wisdom | `/daily-wisdom` |
+| Spiritual | Japanese Wisdom | `/japanese-wisdom` |
+| Spiritual | Daily Dev Stuti | `/daily-dev-stuti` |
+| Spiritual | Daily Motivation | `/daily-motivation` |
+| Spiritual | Pooja Book | `/pooja-book` |
+| Spiritual | Hindu Calendar | `/hindu-calendar` |
+| Spiritual | Government Schemes & Knowledge | `/government-knowledge` |
+
+The separate paths `/business-law-ai` and `/business-assistance` intentionally prevent the earlier duplicate route-key collision. Add a real route only when its owning module page exists; otherwise show a clearly labelled planned/coming-soon state rather than a dead link.
+
