@@ -1,5 +1,7 @@
 # Shivasha Global Technology Super App
-## Master Product Plan — 12 Houses, 15 Modules, 7 Phases
+## Legacy Product Taxonomy Reference — 12 Houses, 15 Modules, 7 Phases
+
+> This document predates the approved seven-app architecture. Retain its Purushartha/12-house taxonomy and roadmap ideas as product reference only. It does not define the current app count, repository boundaries, database target or deployment architecture. The canonical architecture is [SHIVASHA_SEVEN_APP_MASTER_ARCHITECTURE.md](./SHIVASHA_SEVEN_APP_MASTER_ARCHITECTURE.md).
 
 **Company:** Shivasha Software Company  
 **Flagship product:** Shivasha Global Technology Super App  
