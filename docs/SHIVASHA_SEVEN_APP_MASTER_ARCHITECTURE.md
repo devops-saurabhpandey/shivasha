@@ -13,8 +13,9 @@ Each app has its own:
 - Repository, build/test workflow and release lifecycle.
 - App-specific permissions and configuration.
 - Planned independent website URL.
+- Independent operation; no other app or central login service is required for its basic availability.
 
-The apps share identity, account membership, approved APIs, security controls and data services through Shivasha Global Core. Shared Core is a platform service, not an eighth end-user app.
+The apps may use approved shared APIs and data services through Shivasha Global Core. A shared account or SSO may be added later as an optional convenience, but neither is a dependency for an app to run. Shared Core is a platform service, not an eighth end-user app.
 
 ## 2. The seven applications
 
@@ -108,7 +109,7 @@ Preserve all 47 menu entries and their names. The counts below are menu-entry co
 
 Shared Core provides platform capabilities to all seven apps:
 
-- **Identity & SSO:** one Shivasha CIAM realm, app-specific OIDC clients, secure sessions, account lifecycle and app memberships.
+- **Optional identity services:** a future Shivasha Account/CIAM service may provide shared accounts or SSO through app-specific OIDC clients. This is opt-in per app, not mandatory. Each app must be able to retain its own authentication or operate without login where appropriate.
 - **Authorization:** server-enforced roles, permissions, app membership and tenant boundaries. Frontend-only role checks are never sufficient.
 - **Shivasha SQL:** the intended canonical database engine and data platform. Use a controlled DB gateway and documented domain schemas.
 - **Shared APIs:** versioned, authenticated contracts for profile, membership, files/media, notifications, search and cross-app workflows.
@@ -167,7 +168,7 @@ The main `shivasha` repository contains an older single-app React/Express/MongoD
 
 ### Stage 2 — Shared Core audit and design
 - Inspect existing CIAM, secure-cloud and backend repositories before creating anything new.
-- Define identity, app membership, authorization, API contracts and Shivasha SQL requirements.
+- Define app-local authentication first, then document optional shared-account/SSO contracts, authorization, API contracts and Shivasha SQL requirements.
 - Document the migration path from legacy persistence to Shivasha SQL.
 
 ### Stage 3 — App foundation and feature parity
@@ -182,7 +183,7 @@ The main `shivasha` repository contains an older single-app React/Express/MongoD
 
 ### Stage 5 — Controlled release
 - Release each app independently after its own acceptance criteria pass.
-- Verify SSO, API permissions, Shivasha SQL persistence, monitoring and rollback.
+- Verify each app's own authentication (if required), API permissions, Shivasha SQL persistence, monitoring and rollback. Test optional SSO only for apps that explicitly enable it.
 - Report app-by-app readiness honestly: planned, shell, in development, tested, or production-ready.
 
 ## 9. Definition of done
@@ -190,13 +191,13 @@ The main `shivasha` repository contains an older single-app React/Express/MongoD
 The seven-app architecture is implemented only when:
 - All 47 entries have a documented owner and working destination or feature.
 - Each app has a distinct UI and independent release lifecycle.
-- Shared SSO and app membership work end to end.
+- Each app works independently with its own authentication policy; optional shared account/SSO works only where enabled and must not become a cross-app availability dependency.
 - Authorization is enforced server-side.
 - Data access is through approved Shared Core contracts and Shivasha SQL.
 - Security, migration, backup, recovery and operational tests pass.
 - Each app meets its own acceptance criteria.
 
-**Architecture decision:** Shivasha Global consists of seven independent applications connected by one Shivasha Global Core. This supersedes the former single-app and four-app planning descriptions.
+**Architecture decision:** Shivasha Global consists of seven independent applications supported by Shivasha Global Core. Shared account and SSO are optional integrations, not mandatory architecture dependencies. This supersedes the former single-app and four-app planning descriptions.
 
 
 ## 4A. Canonical frontend route plan
