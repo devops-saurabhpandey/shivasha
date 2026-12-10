@@ -17,6 +17,12 @@ const HR_COLLECTION_NAMES = [HREmployee, HRAttendance, HRLeave, HRChallan, HRPay
 const DIRECTORY_INDEXES = [
   { name: HREmployee.collection.name, keys: { companyId: 1, deletedAt: 1, createdAt: -1, _id: -1 }, indexName: "company_employee_directory_page" }
 ];
+const FILTER_INDEXES = [
+  { name: HRAttendance.collection.name, keys: { companyId: 1, deletedAt: 1, date: -1, _id: -1 }, indexName: "company_attendance_date_page" },
+  { name: HRAttendance.collection.name, keys: { companyId: 1, deletedAt: 1, employee: 1, date: -1, _id: -1 }, indexName: "company_attendance_employee_page" },
+  { name: HRAttendance.collection.name, keys: { companyId: 1, deletedAt: 1, status: 1, date: -1, _id: -1 }, indexName: "company_attendance_status_page" },
+  { name: HRLeave.collection.name, keys: { companyId: 1, deletedAt: 1, status: 1, createdAt: -1, _id: -1 }, indexName: "company_leave_status_page" }
+];
 
 function sameKeys(left, right) {
   return JSON.stringify(Object.entries(left)) === JSON.stringify(Object.entries(right));
@@ -92,6 +98,26 @@ async function main() {
     if (!existing) {
       await collection.createIndex(item.keys, { name: item.indexName });
       console.log("Created employee directory pagination index for " + item.name);
+    }
+  }
+
+  // Attendance and leave filters must have explicit indexes because production
+  // autoIndex is disabled. Dry-run reports planned changes without applying DDL.
+  for (const item of FILTER_INDEXES) {
+    const collection = db.collection(item.name);
+    const indexes = await collection.indexes();
+    const existing = indexes.find(index => sameKeys(index.key, item.keys));
+    if (!APPLY) {
+      console.log(JSON.stringify({
+        collection: item.name,
+        existingFilterIndex: existing ? { name: existing.name, unique: Boolean(existing.unique) } : null,
+        plannedAction: existing ? "keep existing filter index" : "create attendance/leave filter index"
+      }));
+      continue;
+    }
+    if (!existing) {
+      await collection.createIndex(item.keys, { name: item.indexName });
+      console.log("Created HR filter index " + item.indexName + " for " + item.name);
     }
   }
 
