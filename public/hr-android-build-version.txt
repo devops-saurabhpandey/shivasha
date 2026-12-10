@@ -1,0 +1,2 @@
+Shivasha HR Android package: com.shivasha.hr
+Build target: Android 11+
