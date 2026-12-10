@@ -356,7 +356,7 @@ router.get("/attendance", async (req, res) => {
     const filter = { companyId: req.companyId, deletedAt: null };
     if (req.query.date !== undefined) {
       const date = clean(req.query.date, 10);
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return res.status(400).json({ message: "Valid attendance filter date is required" });
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return res.status(400).json({ message: "Valid attendance filter date is required" });
       filter.date = date;
     }
     if (req.query.employeeId !== undefined) {
