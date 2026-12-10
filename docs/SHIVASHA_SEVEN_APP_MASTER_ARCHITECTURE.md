@@ -102,7 +102,7 @@ Preserve all 47 menu entries and their names. The counts below are menu-entry co
 6. Hindu Calendar
 7. Government Schemes & Knowledge
 
-**Total: 47 menu entries across 7 apps.** Keep the app allocation above as the canonical ownership map. If a capability is surfaced in another app, link to its owning app or call its approved shared API; do not create a second implementation or duplicate source of truth.
+**Total: 47 menu entries across 7 apps.** Keep the app allocation above as the canonical ownership map. If a capability is surfaced in another app, link to its owning app or call its approved shared API; do not create a second implementation or duplicate source of truth. A prior route audit identified a duplicate route-key collision involving **Business & Law AI** and **AI Business Assistance**; keep these as distinct menu entries under their respective owning apps and resolve the route-key collision during implementation.
 
 ## 4. Shared Shivasha Global Core
 
