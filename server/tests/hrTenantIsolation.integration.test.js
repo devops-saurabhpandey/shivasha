@@ -78,6 +78,10 @@ test("real MongoDB HR routes enforce tenant isolation, maker-checker and durable
     const employeeB = await HREmployee.create({
       companyId: companyB._id, employeeCode: "B-SEED", name: "Tenant B Employee", createdBy: otherCompanyUser._id
     });
+    await HREmployee.create([
+      { companyId: companyA._id, employeeCode: "A-ALPHA", name: "Alpha Search Employee", department: "Finance", status: "Active", workEmail: "alpha@example.test", createdBy: hrUser._id },
+      { companyId: companyA._id, employeeCode: "A-BETA", name: "Beta Search Employee", department: "Technology", status: "On leave", createdBy: hrUser._id }
+    ]);
     const attendanceA = await HRAttendance.create({
       companyId: companyA._id, employee: employeeA._id, date: "2026-10-01",
       status: "Present", recordedBy: hrUser._id
@@ -93,6 +97,14 @@ test("real MongoDB HR routes enforce tenant isolation, maker-checker and durable
     const leaveB = await HRLeave.create({
       companyId: companyB._id, employee: employeeB._id, type: "Casual",
       from: "2026-10-10", to: "2026-10-10", requestedBy: otherCompanyUser._id
+    });
+    await HRAttendance.create({
+      companyId: companyA._id, employee: employeeA._id, date: "2026-10-02",
+      status: "Absent", recordedBy: hrUser._id
+    });
+    await HRLeave.create({
+      companyId: companyA._id, employee: employeeA._id, type: "Sick",
+      from: "2026-10-12", to: "2026-10-12", requestedBy: hrUser._id
     });
     const challanA = await HRChallan.create({
       companyId: companyA._id, month: "2026-10", type: "PF", amount: 100,
@@ -157,6 +169,148 @@ test("real MongoDB HR routes enforce tenant isolation, maker-checker and durable
       assert.ok(ids.includes(String(ownId)), path + " must return the selected tenant's record");
       assert.ok(!ids.includes(String(foreignId)), path + " must never return another tenant's record");
     }
+
+    const attendanceSummary = await call(hrUser, companyAId, "/attendance/summary?date=2026-10-01");
+    assert.equal(attendanceSummary.status, 200);
+    assert.equal(attendanceSummary.body.present, 1);
+    const foreignAttendanceSummary = await call(otherCompanyUser, companyBId, "/attendance/summary?date=2026-10-01");
+    assert.equal(foreignAttendanceSummary.body.present, 1);
+    const leaveSummary = await call(hrUser, companyAId, "/leaves/summary");
+    assert.equal(leaveSummary.status, 200);
+    assert.equal(leaveSummary.body.pending, 2);
+    const foreignLeaveSummary = await call(otherCompanyUser, companyBId, "/leaves/summary");
+    assert.equal(foreignLeaveSummary.body.pending, 1);
+    assert.equal((await call(hrUser, companyAId, "/attendance/summary?date=bad")).status, 400);
+
+    // Attendance and leave pagination are stable, bounded, and tenant-scoped.
+    for (const [path, key] of [["/attendance", "attendance"], ["/leaves", "leaves"]]) {
+      const first = await call(hrUser, companyAId, path + "?page=1&limit=1");
+      assert.equal(first.status, 200, path);
+      assert.equal(first.body[key].length, 1, path);
+      assert.equal(first.body.pagination.total, 2, path);
+      assert.equal(first.body.pagination.hasNextPage, true, path);
+      assert.equal(first.body.pagination.hasPreviousPage, false, path);
+      const second = await call(hrUser, companyAId, path + "?page=2&limit=1");
+      assert.equal(second.status, 200, path);
+      assert.equal(second.body[key].length, 1, path);
+      assert.notEqual(String(first.body[key][0]._id), String(second.body[key][0]._id), path);
+      assert.equal(second.body.pagination.hasPreviousPage, true, path);
+      const foreign = await call(otherCompanyUser, companyBId, path + "?page=1&limit=10");
+      assert.equal(foreign.status, 200, path);
+      assert.equal(foreign.body.pagination.total, 1, path);
+    }
+    assert.equal((await call(hrUser, companyAId, "/attendance?page=0&limit=10")).status, 400);
+    assert.equal((await call(hrUser, companyAId, "/leaves?page=1&limit=101")).status, 400);
+
+    const attendanceByDate = await call(hrUser, companyAId, "/attendance?date=2026-10-01");
+    assert.equal(attendanceByDate.status, 200);
+    assert.equal(attendanceByDate.body.pagination.total, 1);
+    assert.equal(String(attendanceByDate.body.attendance[0]._id), String(attendanceA._id));
+    const attendanceByEmployee = await call(hrUser, companyAId, "/attendance?employeeId=" + employeeA._id);
+    assert.equal(attendanceByEmployee.body.pagination.total, 2);
+    const attendanceByStatus = await call(hrUser, companyAId, "/attendance?status=Absent");
+    assert.equal(attendanceByStatus.body.pagination.total, 1);
+    const foreignAttendanceFilter = await call(otherCompanyUser, companyBId, "/attendance?employeeId=" + employeeA._id);
+    assert.equal(foreignAttendanceFilter.body.pagination.total, 0);
+    assert.equal((await call(hrUser, companyAId, "/attendance?date=not-a-date")).status, 400);
+    assert.equal((await call(hrUser, companyAId, "/attendance?employeeId=invalid")).status, 400);
+    assert.equal((await call(hrUser, companyAId, "/attendance?status=Unknown")).status, 400);
+
+    const pendingLeaves = await call(hrUser, companyAId, "/leaves?status=Pending");
+    assert.equal(pendingLeaves.status, 200);
+    assert.equal(pendingLeaves.body.pagination.total, 2);
+    const foreignApprovedFilter = await call(otherCompanyUser, companyBId, "/leaves?status=Approved");
+    assert.equal(foreignApprovedFilter.body.pagination.total, 0);
+    assert.equal((await call(hrUser, companyAId, "/leaves?status=Unknown")).status, 400);
+
+    // Aggregated employee summaries are tenant-scoped and do not return employee PII.
+    const employeeSummary = await call(hrUser, companyAId, "/employees/summary");
+    assert.equal(employeeSummary.status, 200);
+    assert.equal(employeeSummary.body.totals.total, 3);
+    assert.equal(employeeSummary.body.totals.active, 2);
+    assert.equal(employeeSummary.body.totals.onLeave, 1);
+    assert.equal(employeeSummary.body.totals.monthlyGross, 0);
+    assert.equal(employeeSummary.body.totals.activeMonthlyGross, 0);
+    assert.equal(employeeSummary.body.departments.length, 3);
+    assert.ok(employeeSummary.body.departments.every(row => !("name" in row) && !("workEmail" in row)));
+    const otherSummary = await call(otherCompanyUser, companyBId, "/employees/summary");
+    assert.equal(otherSummary.status, 200);
+    assert.equal(otherSummary.body.totals.total, 1);
+    assert.equal(otherSummary.body.departments.length, 1);
+
+    // Employee lookup options are small, company-scoped, and omit payroll/PII fields.
+    const employeeOptions = await call(hrUser, companyAId, "/employees/options?status=all");
+    assert.equal(employeeOptions.status, 200);
+    assert.equal(employeeOptions.body.employees.length, 3);
+    assert.ok(employeeOptions.body.employees.every(row =>
+      ["_id", "employeeCode", "name", "department", "status"].every(key => key in row) &&
+      !("workEmail" in row) && !("monthlyGrossSalary" in row) && !("annualCtc" in row)
+    ));
+    const foreignOptions = await call(otherCompanyUser, companyBId, "/employees/options?status=all");
+    assert.equal(foreignOptions.status, 200);
+    assert.equal(foreignOptions.body.employees.length, 1);
+    assert.equal(foreignOptions.body.employees[0].employeeCode, "B-SEED");
+    const searchedOptions = await call(hrUser, companyAId, "/employees/options?search=Alpha");
+    assert.equal(searchedOptions.status, 200);
+    assert.equal(searchedOptions.body.employees.length, 1);
+    assert.equal(searchedOptions.body.employees[0].employeeCode, "A-ALPHA");
+
+    // Optional employee pagination and filters remain company-scoped.
+    const firstPage = await call(hrUser, companyAId, "/employees?page=1&limit=1");
+    assert.equal(firstPage.status, 200);
+    assert.equal(firstPage.body.employees.length, 1);
+    assert.equal(firstPage.body.pagination.total, 3);
+    assert.equal(firstPage.body.pagination.page, 1);
+    assert.equal(firstPage.body.pagination.limit, 1);
+    assert.equal(firstPage.body.pagination.hasNextPage, true);
+    assert.equal(firstPage.body.pagination.hasPreviousPage, false);
+    const secondPage = await call(hrUser, companyAId, "/employees?page=2&limit=1");
+    assert.equal(secondPage.status, 200);
+    assert.equal(secondPage.body.employees.length, 1);
+    assert.notEqual(String(firstPage.body.employees[0]._id), String(secondPage.body.employees[0]._id));
+    assert.equal(secondPage.body.pagination.hasPreviousPage, true);
+    assert.equal(secondPage.body.pagination.total, 3, "pagination totals must exclude other companies");
+    const alphaSearch = await call(hrUser, companyAId, "/employees?search=Alpha");
+    assert.equal(alphaSearch.status, 200);
+    assert.equal(alphaSearch.body.employees.length, 1);
+    assert.equal(alphaSearch.body.employees[0].employeeCode, "A-ALPHA");
+    const financeFilter = await call(hrUser, companyAId, "/employees?department=Finance");
+    assert.equal(financeFilter.body.employees.length, 1);
+    assert.equal(financeFilter.body.employees[0].employeeCode, "A-ALPHA");
+    const leaveFilter = await call(hrUser, companyAId, "/employees?status=On%20leave");
+    assert.equal(leaveFilter.body.employees.length, 1);
+    assert.equal(leaveFilter.body.employees[0].employeeCode, "A-BETA");
+    assert.equal((await call(hrUser, companyAId, "/employees?page=0")).status, 400);
+    assert.equal((await call(hrUser, companyAId, "/employees?limit=101")).status, 400);
+    assert.equal((await call(hrUser, companyAId, "/employees?status=Unknown")).status, 400);
+
+    // Payroll estimates are aggregated over all eligible employees, paginated, and tenant-scoped.
+    await HREmployee.updateOne({ _id: employeeA._id, companyId: companyA._id }, {
+      $set: { status: "Active", monthlyGrossSalary: 30000, annualCtc: 360000, basicSalary: 15000, da: 1000, pfApplicable: true, esiApplicable: true }
+    });
+    const updatedEmployeeSummary = await call(hrUser, companyAId, "/employees/summary");
+    assert.equal(updatedEmployeeSummary.body.totals.activeMonthlyGross, 30000);
+    const payrollEstimate = await call(hrUser, companyAId, "/payroll-estimate?page=1&limit=1");
+    assert.equal(payrollEstimate.status, 200);
+    assert.equal(payrollEstimate.body.pagination.total, 3);
+    assert.equal(payrollEstimate.body.employees.length, 1);
+    assert.equal(payrollEstimate.body.totals.employeeCount, 3);
+    assert.equal(payrollEstimate.body.totals.gross, 30000);
+    assert.equal(payrollEstimate.body.totals.annualCtc, 360000);
+    assert.equal(payrollEstimate.body.totals.employeePF, 1920);
+    assert.equal(payrollEstimate.body.totals.employerPF, 1920);
+    assert.equal(payrollEstimate.body.totals.employeeESIC, 225);
+    assert.equal(payrollEstimate.body.totals.employerESIC, 975);
+    assert.equal(payrollEstimate.body.totals.estimatedNet, 27855);
+    const payrollEstimatePage2 = await call(hrUser, companyAId, "/payroll-estimate?page=2&limit=1");
+    assert.equal(payrollEstimatePage2.body.employees.length, 1);
+    assert.equal(payrollEstimatePage2.body.pagination.total, 3);
+    assert.equal((await call(hrUser, companyAId, "/payroll-estimate?pfEmployeeRate=101")).status, 400);
+    assert.equal((await call(hrUser, companyAId, "/payroll-estimate?limit=101")).status, 400);
+    const foreignPayrollEstimate = await call(otherCompanyUser, companyBId, "/payroll-estimate");
+    assert.equal(foreignPayrollEstimate.status, 200);
+    assert.equal(foreignPayrollEstimate.body.totals.employeeCount, 1);
+    assert.equal(foreignPayrollEstimate.body.totals.gross, 0);
 
     // Tenant A cannot update or archive Tenant B's records, even with valid IDs.
     assert.equal((await call(hrUser, companyAId, "/employees/" + employeeB._id, "PATCH", { name: "Tampered" })).status, 404);
@@ -376,6 +530,10 @@ test("real MongoDB HR routes enforce tenant isolation, maker-checker and durable
       });
       assert.equal(indexDryRun.status, 0, indexDryRun.stderr || indexDryRun.stdout);
       assert.match(indexDryRun.stdout, /"mode": "dry-run"/);
+      assert.match(indexDryRun.stdout, /company_employee_directory_page/, "dry-run must report the employee directory index");
+      for (const indexName of ["company_attendance_date_page", "company_attendance_employee_page", "company_attendance_status_page", "company_leave_status_page"]) {
+        assert.match(indexDryRun.stdout, new RegExp(indexName), "dry-run must report " + indexName);
+      }
       assert.deepEqual(await snapshotCollections(), beforeIndexDryRun,
         "index dry-run must not create/drop collections or indexes");
 

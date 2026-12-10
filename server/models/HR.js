@@ -39,6 +39,7 @@ const employeeSchema = new mongoose.Schema({
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true }
 }, { timestamps: true });
 employeeSchema.index({ companyId: 1, employeeCode: 1 }, { unique: true, partialFilterExpression: { companyId: { $type: "objectId" } }, name: "company_employee_code_unique" });
+employeeSchema.index({ companyId: 1, deletedAt: 1, createdAt: -1, _id: -1 }, { name: "company_employee_directory_page" });
 
 const attendanceSchema = new mongoose.Schema({
   companyId: { type: mongoose.Schema.Types.ObjectId, ref: "EnterpriseCompany", required: function () { return this.isNew; }, default: null, index: true },
@@ -52,6 +53,9 @@ const attendanceSchema = new mongoose.Schema({
   recordedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true }
 }, { timestamps: true });
 attendanceSchema.index({ companyId: 1, employee: 1, date: 1 }, { unique: true, partialFilterExpression: { companyId: { $type: "objectId" } }, name: "company_employee_attendance_date_unique" });
+attendanceSchema.index({ companyId: 1, deletedAt: 1, date: -1, _id: -1 }, { name: "company_attendance_date_page" });
+attendanceSchema.index({ companyId: 1, deletedAt: 1, employee: 1, date: -1, _id: -1 }, { name: "company_attendance_employee_page" });
+attendanceSchema.index({ companyId: 1, deletedAt: 1, status: 1, date: -1, _id: -1 }, { name: "company_attendance_status_page" });
 
 const leaveSchema = new mongoose.Schema({
   companyId: { type: mongoose.Schema.Types.ObjectId, ref: "EnterpriseCompany", required: function () { return this.isNew; }, default: null, index: true },
@@ -68,6 +72,7 @@ const leaveSchema = new mongoose.Schema({
   reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   reviewedAt: { type: Date, default: null }
 }, { timestamps: true });
+leaveSchema.index({ companyId: 1, deletedAt: 1, status: 1, createdAt: -1, _id: -1 }, { name: "company_leave_status_page" });
 
 employeeSchema.index({ "auditOutbox.eventId": 1 });
 attendanceSchema.index({ "auditOutbox.eventId": 1 });

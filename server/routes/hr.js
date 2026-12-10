@@ -56,9 +56,173 @@ async function respondNotFoundOrAuditBacklog(res, Model, filter, message) {
 
 router.get("/employees", async (req, res) => {
   try {
-    const employees = await HREmployee.find({ companyId: req.companyId, deletedAt: null }).sort({ createdAt: -1 }).lean();
-    res.json({ employees });
+    const filter = { companyId: req.companyId, deletedAt: null };
+    const paginated = ["page", "limit", "search", "department", "status"].some(key => req.query[key] !== undefined);
+    if (req.query.search !== undefined) {
+      const search = clean(req.query.search, 100);
+      if (search) {
+        const escaped = [...search].map(ch => "\\^$.*+?()[]{}|".includes(ch) ? "\\" + ch : ch).join("");
+        const pattern = new RegExp(escaped, "i");
+        filter.$or = [{ name: pattern }, { employeeCode: pattern }, { workEmail: pattern }];
+      }
+    }
+    if (req.query.department !== undefined) {
+      const department = clean(req.query.department, 80);
+      if (department) filter.department = department;
+    }
+    if (req.query.status !== undefined) {
+      const status = clean(req.query.status, 20);
+      if (!["Active", "On leave", "Inactive"].includes(status)) {
+        return res.status(400).json({ message: "Invalid employee status filter" });
+      }
+      filter.status = status;
+    }
+    if (!paginated) {
+      const employees = await HREmployee.find(filter).sort({ createdAt: -1 }).lean();
+      return res.json({ employees });
+    }
+    const page = Number(req.query.page ?? 1);
+    const limit = Number(req.query.limit ?? 25);
+    if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+      return res.status(400).json({ message: "Page must be positive and limit must be between 1 and 100" });
+    }
+    const [employees, total] = await Promise.all([
+      HREmployee.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+      HREmployee.countDocuments(filter)
+    ]);
+    return res.json({
+      employees,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit), hasNextPage: page * limit < total, hasPreviousPage: page > 1 }
+    });
   } catch { res.status(500).json({ message: "Could not load employees" }); }
+});
+
+router.get("/employees/summary", async (req, res) => {
+  try {
+    const match = { companyId: req.companyId, deletedAt: null };
+    const [summary] = await HREmployee.aggregate([
+      { $match: match },
+      { $facet: {
+        totals: [
+          { $group: {
+            _id: null, total: { $sum: 1 },
+            active: { $sum: { $cond: [{ $eq: ["$status", "Active"] }, 1, 0] } },
+            onLeave: { $sum: { $cond: [{ $eq: ["$status", "On leave"] }, 1, 0] } },
+            inactive: { $sum: { $cond: [{ $eq: ["$status", "Inactive"] }, 1, 0] } },
+            monthlyGross: { $sum: { $ifNull: ["$monthlyGrossSalary", 0] } },
+            activeMonthlyGross: { $sum: { $cond: [{ $eq: ["$status", "Active"] }, { $ifNull: ["$monthlyGrossSalary", 0] }, 0] } },
+            annualCtc: { $sum: { $ifNull: ["$annualCtc", 0] } }
+          } },
+          { $project: { _id: 0, total: 1, active: 1, onLeave: 1, inactive: 1, monthlyGross: 1, activeMonthlyGross: 1, annualCtc: 1 } }
+        ],
+        departments: [
+          { $group: {
+            _id: { $ifNull: ["$department", "Other"] }, total: { $sum: 1 },
+            active: { $sum: { $cond: [{ $eq: ["$status", "Active"] }, 1, 0] } },
+            onLeave: { $sum: { $cond: [{ $eq: ["$status", "On leave"] }, 1, 0] } },
+            inactive: { $sum: { $cond: [{ $eq: ["$status", "Inactive"] }, 1, 0] } },
+            monthlyGross: { $sum: { $ifNull: ["$monthlyGrossSalary", 0] } },
+            annualCtc: { $sum: { $ifNull: ["$annualCtc", 0] } }
+          } },
+          { $project: { _id: 0, department: "$_id", total: 1, active: 1, onLeave: 1, inactive: 1, monthlyGross: 1, annualCtc: 1 } },
+          { $sort: { department: 1 } }
+        ]
+      } }
+    ]);
+    return res.json({
+      totals: summary?.totals?.[0] || { total: 0, active: 0, onLeave: 0, inactive: 0, monthlyGross: 0, activeMonthlyGross: 0, annualCtc: 0 },
+      departments: summary?.departments || []
+    });
+  } catch {
+    return res.status(500).json({ message: "Could not load employee summary" });
+  }
+});
+
+router.get("/employees/options", async (req, res) => {
+  try {
+    const filter = { companyId: req.companyId, deletedAt: null };
+    if (req.query.status !== "all") filter.status = { $ne: "Inactive" };
+    const search = clean(req.query.search, 100);
+    if (search) {
+      const escaped = [...search].map(ch => "\\^$.*+?()[]{}|".includes(ch) ? "\\" + ch : ch).join("");
+      const pattern = new RegExp(escaped, "i");
+      filter.$or = [{ name: pattern }, { employeeCode: pattern }];
+    }
+    const employees = await HREmployee.find(filter)
+      .select("_id employeeCode name department status")
+      .sort({ name: 1, _id: 1 })
+      .limit(500)
+      .lean();
+    return res.json({ employees });
+  } catch {
+    return res.status(500).json({ message: "Could not load employee options" });
+  }
+});
+
+router.get("/payroll-estimate", async (req, res) => {
+  const page = Number(req.query.page ?? 1);
+  const limit = Number(req.query.limit ?? 25);
+  const rate = (key, fallback) => req.query[key] === undefined ? fallback :
+    String(req.query[key]).trim() === "" ? NaN : Number(req.query[key]);
+  const rates = {
+    pfEmployee: rate("pfEmployeeRate", 12), pfEmployer: rate("pfEmployerRate", 12),
+    esiEmployee: rate("esiEmployeeRate", 0.75), esiEmployer: rate("esiEmployerRate", 3.25)
+  };
+  if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+    return res.status(400).json({ message: "Page must be positive and limit must be between 1 and 100" });
+  }
+  if (Object.values(rates).some(value => !Number.isFinite(value) || value < 0 || value > 100)) {
+    return res.status(400).json({ message: "Payroll estimate rates must be between 0 and 100" });
+  }
+  try {
+    const match = { companyId: req.companyId, deletedAt: null, status: { $ne: "Inactive" } };
+    const [result] = await HREmployee.aggregate([
+      { $match: match },
+      { $addFields: {
+        _pfBase: { $add: [{ $ifNull: ["$basicSalary", 0] }, { $ifNull: ["$da", 0] }] },
+        _gross: { $ifNull: ["$monthlyGrossSalary", 0] }, _ctc: { $ifNull: ["$annualCtc", 0] }
+      } },
+      { $addFields: {
+        _employeePF: { $cond: ["$pfApplicable", { $multiply: ["$_pfBase", rates.pfEmployee / 100] }, 0] },
+        _employerPF: { $cond: ["$pfApplicable", { $multiply: ["$_pfBase", rates.pfEmployer / 100] }, 0] },
+        _employeeESIC: { $cond: ["$esiApplicable", { $multiply: ["$_gross", rates.esiEmployee / 100] }, 0] },
+        _employerESIC: { $cond: ["$esiApplicable", { $multiply: ["$_gross", rates.esiEmployer / 100] }, 0] }
+      } },
+      { $facet: {
+        rows: [
+          { $sort: { createdAt: -1, _id: -1 } }, { $skip: (page - 1) * limit }, { $limit: limit },
+          { $project: {
+            _id: 1, employeeCode: 1, name: 1, department: 1,
+            basicSalary: { $ifNull: ["$basicSalary", 0] }, hra: { $ifNull: ["$hra", 0] },
+            da: { $ifNull: ["$da", 0] }, otherAllowances: { $ifNull: ["$otherAllowances", 0] },
+            monthlyGrossSalary: "$_gross", annualCtc: "$_ctc",
+            employeePF: "$_employeePF", employerPF: "$_employerPF",
+            employeeESIC: "$_employeeESIC", employerESIC: "$_employerESIC",
+            estimatedNet: { $subtract: ["$_gross", { $add: ["$_employeePF", "$_employeeESIC"] }] }
+          } }
+        ],
+        totals: [
+          { $group: {
+            _id: null, employeeCount: { $sum: 1 }, gross: { $sum: "$_gross" }, annualCtc: { $sum: "$_ctc" },
+            employeePF: { $sum: "$_employeePF" }, employerPF: { $sum: "$_employerPF" },
+            employeeESIC: { $sum: "$_employeeESIC" }, employerESIC: { $sum: "$_employerESIC" },
+            estimatedNet: { $sum: { $subtract: ["$_gross", { $add: ["$_employeePF", "$_employeeESIC"] }] } }
+          } }, { $project: { _id: 0 } }
+        ]
+      } }
+    ]);
+    const totals = result?.totals?.[0] || {
+      employeeCount: 0, gross: 0, annualCtc: 0, employeePF: 0, employerPF: 0,
+      employeeESIC: 0, employerESIC: 0, estimatedNet: 0
+    };
+    return res.json({
+      employees: result?.rows || [], rates, totals,
+      pagination: { page, limit, total: totals.employeeCount, totalPages: Math.ceil(totals.employeeCount / limit),
+        hasNextPage: page * limit < totals.employeeCount, hasPreviousPage: page > 1 }
+    });
+  } catch {
+    return res.status(500).json({ message: "Could not calculate payroll estimate" });
+  }
 });
 
 router.post("/employees", async (req, res) => {
@@ -188,8 +352,44 @@ router.delete("/employees/:id", async (req, res) => {
 });
 
 router.get("/attendance", async (req, res) => {
-  try { res.json({ attendance: await HRAttendance.find({ companyId: req.companyId, deletedAt: null }).populate("employee", "employeeCode name department").sort({ date: -1 }).limit(1000).lean() }); }
-  catch { res.status(500).json({ message: "Could not load attendance" }); }
+  try {
+    const filter = { companyId: req.companyId, deletedAt: null };
+    if (req.query.date !== undefined) {
+      const date = clean(req.query.date, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return res.status(400).json({ message: "Valid attendance filter date is required" });
+      filter.date = date;
+    }
+    if (req.query.employeeId !== undefined) {
+      if (!validId(req.query.employeeId)) return res.status(400).json({ message: "Valid employee filter is required" });
+      filter.employee = req.query.employeeId;
+    }
+    if (req.query.status !== undefined) {
+      if (!["Present", "Absent", "Half day", "Work from home", "Holiday"].includes(req.query.status)) return res.status(400).json({ message: "Invalid attendance filter status" });
+      filter.status = req.query.status;
+    }
+    const paginated = ["page", "limit", "date", "employeeId", "status"].some(key => req.query[key] !== undefined);
+    if (!paginated) {
+      return res.json({ attendance: await HRAttendance.find(filter).populate("employee", "employeeCode name department").sort({ date: -1 }).limit(1000).lean() });
+    }
+    const page = Number(req.query.page ?? 1), limit = Number(req.query.limit ?? 25);
+    if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+      return res.status(400).json({ message: "Page must be positive and limit must be between 1 and 100" });
+    }
+    const [attendance, total] = await Promise.all([
+      HRAttendance.find(filter).populate("employee", "employeeCode name department").sort({ date: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+      HRAttendance.countDocuments(filter)
+    ]);
+    return res.json({ attendance, pagination: { page, limit, total, totalPages: Math.ceil(total / limit), hasNextPage: page * limit < total, hasPreviousPage: page > 1 } });
+  } catch { res.status(500).json({ message: "Could not load attendance" }); }
+});
+
+router.get("/attendance/summary", async (req, res) => {
+  const date = clean(req.query.date, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return res.status(400).json({ message: "Valid summary date is required" });
+  try {
+    const present = await HRAttendance.countDocuments({ companyId: req.companyId, deletedAt: null, date, status: { $in: ["Present", "Work from home"] } });
+    return res.json({ date, present });
+  } catch { return res.status(500).json({ message: "Could not load attendance summary" }); }
 });
 
 router.post("/attendance", async (req, res) => {
@@ -246,8 +446,33 @@ router.delete("/attendance/:id", async (req, res) => {
 });
 
 router.get("/leaves", async (req, res) => {
-  try { res.json({ leaves: await HRLeave.find({ companyId: req.companyId, deletedAt: null }).populate("employee", "employeeCode name department").sort({ createdAt: -1 }).limit(1000).lean() }); }
-  catch { res.status(500).json({ message: "Could not load leave requests" }); }
+  try {
+    const filter = { companyId: req.companyId, deletedAt: null };
+    if (req.query.status !== undefined) {
+      if (!["Pending", "Approved", "Rejected"].includes(req.query.status)) return res.status(400).json({ message: "Invalid leave filter status" });
+      filter.status = req.query.status;
+    }
+    const paginated = ["page", "limit", "status"].some(key => req.query[key] !== undefined);
+    if (!paginated) {
+      return res.json({ leaves: await HRLeave.find(filter).populate("employee", "employeeCode name department").sort({ createdAt: -1 }).limit(1000).lean() });
+    }
+    const page = Number(req.query.page ?? 1), limit = Number(req.query.limit ?? 25);
+    if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+      return res.status(400).json({ message: "Page must be positive and limit must be between 1 and 100" });
+    }
+    const [leaves, total] = await Promise.all([
+      HRLeave.find(filter).populate("employee", "employeeCode name department").sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+      HRLeave.countDocuments(filter)
+    ]);
+    return res.json({ leaves, pagination: { page, limit, total, totalPages: Math.ceil(total / limit), hasNextPage: page * limit < total, hasPreviousPage: page > 1 } });
+  } catch { res.status(500).json({ message: "Could not load leave requests" }); }
+});
+
+router.get("/leaves/summary", async (req, res) => {
+  try {
+    const pending = await HRLeave.countDocuments({ companyId: req.companyId, deletedAt: null, status: "Pending" });
+    return res.json({ pending });
+  } catch { return res.status(500).json({ message: "Could not load leave summary" }); }
 });
 
 router.post("/leaves", async (req, res) => {
