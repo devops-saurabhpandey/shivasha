@@ -531,6 +531,9 @@ test("real MongoDB HR routes enforce tenant isolation, maker-checker and durable
       assert.equal(indexDryRun.status, 0, indexDryRun.stderr || indexDryRun.stdout);
       assert.match(indexDryRun.stdout, /"mode": "dry-run"/);
       assert.match(indexDryRun.stdout, /company_employee_directory_page/, "dry-run must report the employee directory index");
+      for (const indexName of ["company_attendance_date_page", "company_attendance_employee_page", "company_attendance_status_page", "company_leave_status_page"]) {
+        assert.match(indexDryRun.stdout, new RegExp(indexName), "dry-run must report " + indexName);
+      }
       assert.deepEqual(await snapshotCollections(), beforeIndexDryRun,
         "index dry-run must not create/drop collections or indexes");
 
