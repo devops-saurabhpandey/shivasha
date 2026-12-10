@@ -1,12 +1,12 @@
 # SHIVASHA
 
-**Shivasha is a Software Company.** Its flagship product, **Shivasha Global Technology Super App**, is organized into four main Purushartha categories — Dharma (धर्म), Artha (अर्थ), Kaam (काम) and Moksh (मोक्ष). The 12 Jyotish houses are subcategories grouped 1/5/9 under Dharma, 2/6/10 under Artha, 3/7/11 under Kaam and 4/8/12 under Moksh. The product roadmap includes 15 modules and 7 delivery phases. The current application remains the foundation; the four-Purushartha navigation and 12-house subcategory explorer are product-mapping milestones, not a claim that all planned modules are already live.
+**Shivasha is a Software Company. Shivasha Global is a seven-app ecosystem—not one app.** It consists of Shivasha Social, Business, Marketing, Edutech, Finance & Enterprise, AI & Wellness, and Spiritual. The seven independent apps share Shivasha Global Core for identity, security, approved APIs and the Shivasha SQL data platform. The four Purusharthas (Dharma, Artha, Kaam and Moksh) and 12 Jyotish houses remain product-navigation and discovery concepts within the wider ecosystem; they do not reduce the seven apps to one application. See the [Seven-App Master Architecture](./docs/SHIVASHA_SEVEN_APP_MASTER_ARCHITECTURE.md) for the canonical app and 47-entry module map. This repository contains an existing legacy social application and is not the complete seven-app platform.
 
 **Product plans:** [Global Super App Master Plan](./docs/SHIVASHA_GLOBAL_SUPER_APP_PLAN.md) · [Education & Affiliate Marketplace](./docs/SHIVASHA_EDUCATION_AFFILIATE_MARKETPLACE.md)
 
-**Self-host on your own computer:** [Self-hosting guide](./docs/SELF_HOSTING.md) — Docker Compose runs the frontend, API and a local MongoDB database. [Cinematic render worker guide](./docs/CINEMATIC_RENDER_WORKER.md) — optional FFmpeg video grading worker.
+**Legacy implementation note:** [Self-hosting guide](./docs/SELF_HOSTING.md) documents the existing frontend/API/MongoDB setup. This is legacy/current-state code, not the approved target data platform; the seven-app architecture requires Shivasha-controlled infrastructure and Shivasha SQL. [Cinematic render worker guide](./docs/CINEMATIC_RENDER_WORKER.md) — optional FFmpeg video grading worker.
 
-The existing React-based social community app, Node.js/Express API and MongoDB data store are the starting point for this wider ecosystem.
+The existing React-based social community app and Node.js/Express API are legacy assets to audit and preserve during the transition. Existing MongoDB persistence must not be mistaken for the approved Shivasha SQL target.
 
 ## Links
 
