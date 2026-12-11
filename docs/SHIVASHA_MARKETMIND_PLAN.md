@@ -84,3 +84,40 @@ SHIVASHA Business Platform
 - Reconcile the legacy MongoDB/Render/Cloudinary implementation with the SHIVASHA-owned infrastructure roadmap.
 - Define SHIVASHA SQL schema and migration strategy before adding persistent MarketMind records.
 - Add a private model-serving environment and operational monitoring before enabling inference.
+
+## Backend and database audit addendum (2026-12-11)
+
+### Verified current implementation
+
+- `server/index.js` mounts `/api/business`, `/api/analytics`, `/api/affiliates`, `/api/business-ai`, `/api/sales-agent`, and the existing AI routes.
+- The active server data layer imports Mongoose and connects using `process.env.MONGODB_URI`. The repository's `package.json` includes the existing Node/React/Vite application dependencies; no SHIVASHA SQL driver or SQL service was verified in this audit.
+- `server/routes/business.js` defines CRM lead, product, order and software-enquiry schemas with Mongoose. Lead CRUD is authenticated and scoped to the current user through the `owner` field. No separate business-tenant/workspace identifier was verified in this route.
+- `server/routes/analytics.js` increments a single daily page-view aggregate. The page-view write endpoint is public and does not distinguish campaigns, businesses, channels, unique visitors or conversions. Its summary is aggregate page views, not unique reach.
+- `server/routes/affiliates.js` supports referral partner enrollment, click/enquiry tracking, campaign-kit drafts and admin-reviewed commission candidates. The campaign kit is explicitly marked as requiring manual approval; click tracking is not proof of a lead or sale.
+- `src/MarketingStudio.jsx` generates its campaign brief locally in the browser and explicitly says publishing, bulk messaging and ad delivery are not enabled.
+- `src/VisitorsAttractorAI.jsx` creates deterministic drafts and opens user-initiated share links for WhatsApp, Telegram, Facebook and LinkedIn. This is not automatic social publishing.
+- `src/CustomerFinder.jsx` opens public search destinations and allows a user to save a prospect to the existing CRM; it does not provide verified automated prospect extraction.
+- The current browser code defaults to the legacy Render API URL when `VITE_API_URL` is absent. This is an implementation dependency to retire during the owned-infrastructure migration, not authorization to expand it.
+
+### Confirmed gaps and risks
+
+1. No dedicated MarketMind campaign persistence model or campaign API was verified.
+2. No official social-platform OAuth/token lifecycle, publishing adapter, scheduling queue, webhook reconciliation or post-status tracking was verified.
+3. No campaign-level attribution joining impressions/clicks/enquiries/conversions to a tenant and campaign was verified.
+4. The existing daily analytics endpoint is public and aggregate-only; it must not be treated as a reliable campaign metric or unique-visitor count.
+5. CRM leads are user-owned, but a robust business workspace/tenant boundary and role-based sharing model must be designed before serving multiple businesses in one account.
+6. Existing Mongoose/MongoDB and Render defaults conflict with the standing SHIVASHA-owned infrastructure and SHIVASHA SQL target. No production MarketMind records should be added to the legacy database.
+7. Social automation must remain disabled until official platform permissions, consent/opt-out handling, human approval, audit logging, rate limits and an emergency stop are implemented.
+
+### Architecture decisions before implementation
+
+- Keep MarketMind inside the existing Marketing module and reuse existing CRM, AI, Sales Agent, Content Studio and Affiliate capabilities only through verified service contracts.
+- Define tenant/workspace ownership, membership roles and data isolation in the SHIVASHA Core identity model.
+- Design the campaign, content asset, channel connection, approval, publishing job, delivery event, attribution and audit records against the SHIVASHA SQL contract before implementation.
+- Use a server-side channel adapter boundary. Store platform credentials only in SHIVASHA-controlled secret storage; never in browser storage or source code.
+- Build draft generation and campaign planning first. Add scheduling and external publishing only after owned compute, SQL, secret storage and platform authorization are operational.
+- Treat platform-reported metrics as platform-specific observations, label estimates clearly, and never promise virality or guaranteed sales.
+
+### Audit scope and limitation
+
+This was a source-code and repository-documentation audit of the default `main` branch plus the existing `feature/marketmind-foundation` documentation branch. It did not inspect live production environment variables, deployed database contents, external provider dashboards, or execute integration tests. Therefore it does not certify the live deployment or prove that no credentials/services exist outside the repository.
