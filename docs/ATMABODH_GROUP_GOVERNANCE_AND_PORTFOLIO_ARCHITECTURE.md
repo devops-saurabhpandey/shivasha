@@ -168,3 +168,14 @@ This document proposes an architecture and governance design for review. It does
 - Authorize spending, paid cloud, public deployment, regulated activity or legal commitments.
 
 **Architecture direction:** Atmabodh is the parent governance layer; Shivasha Global is the operating group; the existing seven apps and shared Core remain the product and technology structure. All implementation status must be reported from verified repository, test and infrastructure evidence.
+
+
+## 9. Separation from the existing Atmabodh learning app
+
+The existing `devops-saurabhpandey/atmabodh` repository is an Advaita Vedanta learning/reflection PWA. The parent-governance role described here is a group-level organizational concept, not a claim that the current PWA already implements corporate governance.
+
+- Keep Atmabodh's spiritual-learning product identity, content, privacy model and release lifecycle distinct from Shivasha business operations.
+- Do not place Shivasha business, employee, financial, customer or risk-register records in the Atmabodh learning app's browser storage.
+- Do not make the Atmabodh PWA a login, hosting, database or runtime dependency for any Shivasha app.
+- If a future governance portal is needed, design it as a separately permissioned interface within existing approved infrastructure, after repository and security audit; do not create a duplicate app or repository by default.
+- Any public description must distinguish the Atmabodh philosophy/learning product from the proposed parent-governance framework and must not imply a registered holding company.
