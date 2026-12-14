@@ -123,3 +123,23 @@ The README's MongoDB/Render setup is recorded as legacy repository documentation
 
 - 2026-12-15: Initial registry created from GitHub repository inventory, selected package manifests and README/architecture evidence.
 - No dependencies were installed, no application code was migrated, and no deployment was performed as part of this registry update.
+
+
+## 9. Additional source and CI verification — 2026-12-15
+
+A follow-up inspection fetched the current default-branch source files for the main architecture, SQL, CIAM, cloud prototype, Power BI and ExamPrep repositories.
+
+### Verified findings
+
+- **Main Shivasha CI:** `.github/workflows/docker-validation.yml` runs on pushes, pull requests and manual dispatch when relevant Docker/app files change. It validates Compose configuration and builds backend/frontend Docker images. It does not deploy to production.
+- **Seven-app map:** the canonical architecture document explicitly defines seven independent apps and 47 menu entries. The planned hostnames are not evidence of DNS or live production hosting. Shared identity/SSO is optional; apps should not depend on a central login service to remain available.
+- **Shivasha SQL:** `Cargo.toml` defines a Rust workspace with `shivasha-sql-core` and `shivasha-sql-cli`, Rust edition 2024, minimum Rust 1.85, and `unsafe_code = "forbid"`. The README explicitly states architecture/foundation stage and not production-ready. Do not connect production app data yet.
+- **CIAM:** the checked-in CIAM README confirms a legacy four-client Keycloak prototype backed by PostgreSQL Compose. The migration plan confirms the additional three app clients are not present in the current realm export and the seven-app migration is optional/unimplemented. Shivasha SQL compatibility is an open engineering investigation, not a completed integration.
+- **Cloud:** the secure-cloud-server README explicitly labels Shivasha Lite as a single-process JSONL prototype with a global owner token, no tenant isolation, no per-app authorization, no multi-node replication and no production deployment. Do not call it production cloud or onboard customers.
+- **Power BI:** the package manifest verifies React 18.3 + Vite 6.0; the manifest alone does not prove a working connection to Shivasha SQL or production data services.
+- **ExamPrep:** the README describes a static PWA and explicitly says the YouTube video catalogue is not live-synced; a YouTube Data API key is not configured.
+- **Physics app:** no standalone repository with an unambiguous Physics-app name was present in the 33-repository inventory. Science Learning is already a module in the canonical Edutech app map. Treat Physics as an Edutech module unless a separate repository is identified and approved; do not create a duplicate app.
+
+### Important separation of evidence
+
+The source-level checks above confirm repository configuration and documented design only. They do not prove successful production deployment, real data capacity, multi-region operation, SQL engine correctness, or secure multi-tenant operation. Those require executable tests and infrastructure evidence.
