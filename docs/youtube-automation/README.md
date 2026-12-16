@@ -1,6 +1,8 @@
 # SHIVASHA YouTube Automation
 
-This module is an additive first-stage implementation plan and API contract for creating, reviewing, scheduling, and publishing Shorts and long-form videos.
+**Owning application:** Shivasha Marketing → MarketMind → Daily Video Content Studio. This is a publishing capability within the Marketing app, not a separate application or a Social app module.
+
+This module is an additive first-stage implementation plan and API contract for creating, reviewing, scheduling, and publishing Shorts and long-form videos. Daily production target: up to 5 videos per day, subject to rendering capacity, API quota and platform limits. Publishing is approval-first: every exact rendered video and its metadata must be explicitly approved before scheduling or upload.
 
 ## Product flow
 

@@ -35,7 +35,7 @@ These are planned hostnames, not evidence that DNS, hosting or production deploy
 
 Preserve all 47 menu entries and their names. The counts below are menu-entry counts, not a claim that every feature is implemented.
 
-### App 1 — Shivasha Social & Community (10)
+### App 1 — Shivasha Social & Community (7)
 
 1. Home / Community
 2. Discover People
@@ -44,9 +44,6 @@ Preserve all 47 menu entries and their names. The counts below are menu-entry co
 5. Saved Posts
 6. My Profile
 7. Live Video
-8. Content Studio
-9. Cinematic AI Video Studio
-10. YouTube Automation
 
 ### App 2 — Shivasha Business Suite (9)
 
@@ -60,12 +57,17 @@ Preserve all 47 menu entries and their names. The counts below are menu-entry co
 8. Business & Law AI
 9. Admin / Company Tools
 
-### App 3 — Shivasha Marketing (4)
+### App 3 — Shivasha Marketing (7)
 
-1. SHIVASHA Marketing
+1. SHIVASHA Marketing — includes MarketMind as its marketing-intelligence module
 2. AI Customer Finder
 3. Visitors Attractor AI
 4. UI/UX Designer
+5. Daily Video Content Studio
+6. Cinematic AI Video Studio
+7. YouTube Automation
+
+**Ownership rule:** Daily Video Content Studio, cinematic video creation and YouTube publishing are Marketing capabilities under MarketMind—not separate apps and not Social app modules. YouTube Automation is the publishing capability of the Daily Video Content Studio.
 
 ### App 4 — Shivasha Edutech (7)
 
@@ -103,7 +105,7 @@ Preserve all 47 menu entries and their names. The counts below are menu-entry co
 6. Hindu Calendar
 7. Government Schemes & Knowledge
 
-**Total: 47 menu entries across 7 apps.** Keep the app allocation above as the canonical ownership map. If a capability is surfaced in another app, link to its owning app or call its approved shared API; do not create a second implementation or duplicate source of truth. A prior route audit identified a duplicate route-key collision involving **Business & Law AI** and **AI Business Assistance**; keep these as distinct menu entries under their respective owning apps and resolve the route-key collision during implementation.
+**Total: 47 menu entries across 7 apps.** Keep the app allocation above as the canonical ownership map. The three video/content entries previously listed under Social are reallocated to Marketing; no new top-level menu entries are added. MarketMind is the marketing-intelligence module inside SHIVASHA Marketing, not a separate app. Daily Video Content Studio owns script-to-video preparation, preview and approval; YouTube Automation is its publishing capability. If a capability is surfaced in another app, link to its owning app or call its approved shared API; do not create a second implementation or duplicate source of truth. A prior route audit identified a duplicate route-key collision involving **Business & Law AI** and **AI Business Assistance**; keep these as distinct menu entries under their respective owning apps and resolve the route-key collision during implementation.
 
 ## 4. Shared Shivasha Global Core
 
