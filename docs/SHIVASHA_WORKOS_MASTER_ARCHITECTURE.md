@@ -1,0 +1,182 @@
+# Shivasha WorkOS — Master Architecture & Existing-System Audit
+
+**Status:** Architecture baseline / implementation gate (2026-12-22)  
+**Target:** One mobile-first work operating system for all company departments, driven by natural-language instructions and permissioned AI agents.
+
+## 1. Product definition
+
+Shivasha WorkOS is the unified work surface for a company. A user describes an outcome in Hindi or English; WorkOS inspects permitted data, prepares a plan, executes safe steps through registered tools, and returns a verifiable result. Users should not need to memorize Excel formulas, SQL, programming syntax, or command-line instructions.
+
+WorkOS is not an unconstrained model with unrestricted company access. Every action must pass typed input validation, identity, tenant, department, role, data-scope, risk and approval checks.
+
+## 2. Existing repository audit
+
+| Repository | Current documented state | WorkOS decision |
+|---|---|---|
+| shivasha | React 19/Vite, Node/Express, JWT, Socket.IO; legacy MongoDB/Mongoose persistence and GitHub Pages/Render deployment instructions. Existing social app and nested KTL workspaces. | Reuse product shell and useful modules; MongoDB/public deployment is not the approved target. |
+| shivasha-secure-cloud-server | Early single-process Node API and optional encrypted JSONL Shivasha Lite; loopback by default; no tenant isolation, per-app authorization, replication or production deployment. | Canonical owned-cloud foundation; harden service boundaries before company data onboarding. |
+| shivasha-secure-cloud-server SQL work | Open M3.7 PR adds a narrow CREATE TABLE parser/executor. Open M3.8 Draft proposes one heap page/table and typed row operations; excludes page chaining, UPDATE/DELETE, indexes, joins, MVCC, tenant authorization, backup/restore and production deployment. | Continue existing SQL milestone sequence; WorkOS data integration is blocked until SQL/security/recovery gates pass. |
+| shivasha-sql | README describes a separate Rust relational engine at architecture/foundation stage, not production-ready. | Reconcile code ownership and runtime boundaries with Cloud repository before integration. |
+| shivasha-ciam-cloud-security | Keycloak/OIDC four-app SSO prototype; local persistence uses PostgreSQL; migration to Shivasha identity/SQL is incomplete. | Reuse migration knowledge only; PostgreSQL/legacy Keycloak persistence is not the target. |
+| shivasha-erp | Documentation-only modular ERP plan; runtime, ERP schema, live DB integration and deployment not implemented. | Reuse as domain specification; reconcile standalone-repo description with unified WorkOS surface. |
+| shivasha-power-bi | React/Vite synthetic-data dashboard; no live tenant, auth, API or SQL integration. | Reuse BI requirements/UI ideas; no claim of operational BI. |
+| shivasha-master-dashboard | Private dashboard plus Shivasha Lite JSONL; single process, no multi-user RBAC; task data remains in localStorage. | Reuse control-plane ideas only; not WorkOS transactional DB. |
+| KTL-Daily-Tasks | Mobile tracker uses MongoDB/Render instructions and has no authentication. | Legacy workflow reference only; migrate only after secure owned-platform gates. |
+| KTL-PVT-LTD- | Existing KTL CRM/MIS repository identified; full source audit pending. | Audit before reuse or migration. |
+
+This is a documentation/metadata audit, not a line-by-line security review. It does not prove all code paths, dependencies, secrets, deployments or runtime data have been inspected.
+
+## 3. Architecture decisions
+
+1. **Owned infrastructure:** production compute, network, storage, identity, control plane, backups and operations remain Shivasha-controlled. GitHub is source/review/CI only.
+2. **Native persistence:** Shivasha SQL is the target transactional relational engine. No MongoDB, PostgreSQL, MySQL, SQLite or hosted database as a production persistence dependency. Legacy data stays isolated until verified migration approval.
+3. **One WorkOS surface, modular domains:** mobile-first React/Capacitor client and modular backend with explicit domain boundaries. Avoid premature microservices.
+4. **Shared identity, strict tenancy:** server-side membership resolves tenant, company, branch, department and app scope. Every read, write, export, search, report, job and AI tool is scoped server-side.
+5. **Natural-language orchestration:** request → intent → plan → typed tool calls → policy evaluation → approval when required → execution → audit → human-readable result.
+6. **No direct model-to-database access:** agents use registered domain tools with validated schemas and bounded queries, never unrestricted production SQL.
+7. **Formula-free UX:** natural-language operations, guided import mapping, reusable report definitions, visual workflow builder and explainable calculations. Advanced users may inspect formulas/SQL but ordinary users need not.
+8. **Human approval:** read-only analysis and reversible drafts may run automatically within permissions. Destructive changes, bulk updates, payroll decisions, journal posting, payments, access changes, external messages/publication and deployments require explicit approval; dual control where configured.
+9. **Auditability:** append-only events record actor, tenant, tool, input summary, affected IDs, policy, approval, result and correlation ID. Never log secrets or unnecessary sensitive payloads.
+10. **AI runtime:** model provider is an adapter. Prefer self-hosted inference on Shivasha compute. No external AI API, paid cloud or customer-data transfer without explicit owner approval and privacy/security validation.
+11. **Mobile-first resilience:** responsive web/PWA and Android Capacitor shell; offline mode queues non-sensitive drafts only. No offline privileged execution.
+12. **Safe file handling:** inspect/preview, map columns, validate, deduplicate and show before/after summaries. Preserve originals; destructive changes require approval and recoverability.
+
+## 4. Logical system map
+
+```text
+Mobile WorkOS (Hindi/English chat + forms + dashboards)
+             |
+      WorkOS API / BFF
+             |
+ Identity & Session -> Tenant / Company / Branch / Department Policy
+             |
+ Natural Language Orchestrator
+   | Intent + Plan + Tool Registry + Approval Workflow
+             |
+ Domain Application Layer
+   |-- HR & Workforce
+   |-- Finance & Accounting
+   |-- Sales / CRM / Marketing
+   |-- Procurement / Inventory / Assets
+   |-- Operations / RTO / Service Desk
+   |-- Projects / Tasks / Approvals
+   |-- Documents / Files / Communication
+   |-- MIS / BI / Reports
+   |-- IT / Development / Admin
+             |
+ Domain Events + Outbox + Background Job Scheduler
+             |
+ Shivasha SQL (after readiness gates) + Shivasha-owned file/object storage
+             |
+ Audit / Monitoring / Backup & Restore / Key Management
+```
+
+The diagram is a target design, not a statement that these services currently exist.
+
+## 5. Core logical entities
+
+- Identity: User, Credential, Session, Role, Permission, Membership.
+- Organization: Tenant, Company, Branch, Department, Team, Workspace.
+- Work: Task, Project, Workflow, WorkflowRun, Approval, Assignment, SLA.
+- Data: ImportJob, ImportMapping, Dataset, ReportDefinition, SavedView, ExportJob.
+- AI: Agent, ToolDefinition, ToolPermission, Conversation, Plan, ToolExecution, ApprovalRequest.
+- Audit: AuditEvent, SecurityEvent, DataAccessEvent, ChangeSet.
+- Enterprise: Employee, Attendance, Leave, PayrollRun, Account, Journal, Invoice, Contact, Lead, Opportunity, Product, Supplier, PurchaseOrder, StockMovement, ServiceCase, Document.
+- Integration: Connector, CredentialReference, Webhook, OutboxEvent, ScheduledJob.
+
+All tenant-owned records carry explicit tenant/company scope. Authorization is enforced in trusted server code and database policy boundaries, never only in the client.
+
+## 6. Department capabilities and limits
+
+| Department | Natural-language work | Approval boundary |
+|---|---|---|
+| HR | attendance, leave balances, employee directory, draft payroll variance | payroll decisions and salary release |
+| Finance | expense summary, receivables ageing, draft journal, cash-flow report | journal posting and payments |
+| Sales / CRM | lead qualification, follow-up list, quotation draft, pipeline report | customer contact/send after consent |
+| Procurement / Inventory | reorder suggestions, stock variance, purchase request | purchase order and stock adjustment |
+| Operations / RTO | RC pending list, dealer follow-ups, task aging, vehicle status | customer messages and record corrections |
+| Projects | task assignment suggestions, overdue work, milestone summaries | reassignment/closure by role policy |
+| Documents / Communication | search, summarize, draft internal announcement | sharing and sending |
+| MIS / BI | city, branch, product and period reports | row-level access and export policy |
+| IT / Admin | service health, change request, log summary | secrets, access grants, deployments, destructive actions |
+
+## 7. Action risk classes
+
+- **A0 Read:** permitted read-only queries and summaries within data scope.
+- **A1 Draft:** private draft/preview/proposed change; no external side effect.
+- **A2 Reversible write:** low-risk task/status update; idempotency key and audit required.
+- **A3 Sensitive write:** payroll, finance posting, bulk edits, exports and access changes; explicit approval required.
+- **A4 External/irreversible:** payment, salary release, external communication, public publication, deletion and production deployment; explicit approval and configured dual control required.
+
+Every tool declares action class, permissions, tenant scope, schema, idempotency, side effects and audit fields. Deny by default if identity or policy context is missing.
+
+## 8. Delivery roadmap
+
+### Phase 0 — Audit and architecture baseline
+- Complete source-level audit of app shell, cloud API, SQL engine, CIAM, ERP, BI, dashboard, KTL CRM/MIS and KTL tasks.
+- Produce repository ownership map, dependency/data-flow map, API contracts, threat model and migration inventory.
+- Reconcile seven-app architecture with one WorkOS operating surface and module boundaries.
+- Exit: no duplicate ownership; current-vs-target boundaries documented and owner-approved.
+
+### Phase 1 — Identity, tenancy and audit foundation
+- Complete Shivasha-native identity/session and membership contracts.
+- Implement tenant/company/branch/department authorization, policy evaluation and append-only audit.
+- Establish request IDs, idempotency, approval records and tool registry.
+- Exit: cross-tenant negative tests, privilege escalation tests and audit integrity pass.
+
+### Phase 2 — Native data platform readiness
+- Continue SQL storage/catalog/tuple/heap/query milestones.
+- Add complete row CRUD, indexes/query planning, transaction/isolation contract, concurrency, tenant authorization, backup/restore, recovery drills and performance tests.
+- Define authenticated Cloud-to-SQL service contract.
+- Exit: repeatable CI, independent review, recovery and security gates pass. No production data before this gate.
+
+### Phase 3 — WorkOS vertical slice
+- Mobile WorkOS shell with Hindi/English assistant, task inbox, approvals and activity history.
+- Read-only natural-language query over synthetic tenant data via registered tools.
+- File upload preview and report builder without user-authored formulas.
+- Exit: end-to-end tests prove tenant scoping, explainable output and safe failure.
+
+### Phase 4 — Core operational modules
+- Tasks/projects, CRM/sales, operations/RTO, inventory/procurement and documents.
+- Migrate one workflow at a time from legacy repositories after reconciliation and rollback tests.
+
+### Phase 5 — Finance and HR
+- Finance ledger, reconciliations, payroll preparation, attendance/leave and approvals.
+- Decimal-safe arithmetic, immutable posted entries, audit and dual-control release.
+
+### Phase 6 — Agent automation
+- Scheduled workflows, inbox triage, report delivery, follow-up drafts and controlled cross-module agents.
+- Tool allowlists, budgets, timeouts, retries, idempotency, circuit breakers and human escalation.
+
+### Phase 7 — Owned production rollout
+- Private Shivasha host, network segmentation, TLS, key management, encrypted backups, restore drills, monitoring and incident response.
+- Canary with synthetic data, then approved low-risk company workflows.
+- Exit: written security and owner approval. No public exposure by default.
+
+## 9. First implementation milestone
+
+Build a WorkOS foundation vertical slice, not an all-at-once rewrite:
+1. Add WorkOS entry point and mobile navigation to the existing Shivasha client on an isolated feature branch.
+2. Implement assistant workspace with conversation, task-plan preview, approval inbox and activity timeline using synthetic fixtures only.
+3. Define typed backend contracts for /api/workos/plan, /api/workos/tools, /api/workos/approvals and /api/workos/activity; fail closed until trusted identity/tenant middleware exists.
+4. Add tests for plan rendering, permission-denied, approval-required and idempotent action states.
+5. Do not connect legacy MongoDB, Shivasha Lite or unfinished SQL to real WorkOS company records.
+
+## 10. Explicit blockers and exclusions
+
+- No new parallel SQL, Cloud, identity, ERP or BI repository.
+- No MongoDB/PostgreSQL migration until target schema, reconciliation report, rollback plan and approval exist.
+- No paid/public cloud, Render deployment or public customer onboarding.
+- No claim that every department is automated in the first release.
+- No unrestricted AI SQL, autonomous money movement, automatic payroll release or unapproved external messaging.
+- No production data in prototypes or synthetic demo tenants.
+
+## 11. Audit gaps
+
+- Full source/dependency review of each relevant repository, including current branches and open PRs.
+- Confirm SQL engine code ownership between shivasha-sql and the Cloud repository Rust workspace.
+- Inspect CI results and PR diffs at exact heads, not only PR descriptions.
+- Inspect CIAM migration plan and current identity implementation.
+- Inspect KTL-PVT-LTD- and nested KTL modules for schema overlap, personal data exposure and missing access control.
+- Inspect deployment configs, GitHub Actions, secret references and backup/restore procedures.
+- Confirm WorkOS is the company-work interface while the seven-app ecosystem and standalone Power BI product retain their boundaries unless explicitly revised.
