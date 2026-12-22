@@ -254,3 +254,16 @@ On `devops-saurabhpandey/shivasha-ciam-cloud-security`, Draft PR #1 branch `feat
 ### WorkOS status remains unchanged
 
 PR #94 remains a Draft visual foundation, not an operational company automation system. The mobile UI still uses local demo state and inherits the existing app shell; native identity, tenant-scoped APIs, authorization, AI orchestration and real workflow execution remain unimplemented.
+
+## 16. Existing KTL system boundary and WorkOS integration rule (2026-12-22)
+
+Read-only review of `devops-saurabhpandey/KTL-PVT-LTD-` Draft PR #1 confirms the KTL CRM/MIS and KTL Daily Tasks are separate existing codebases with different persistence boundaries:
+- KTL-PVT-LTD- CRM/MIS records are browser-local `localStorage` data; no central multi-user API is present in the inspected baseline.
+- KTL Daily Tasks is a separate Express/MongoDB application. Its authentication/access-control work remains an open Draft PR and is not a production-ready shared identity layer.
+- The KTL business plan explicitly keeps KTL separate from Shivasha and requires one KTL customer/vehicle/employee/outlet model, rather than copying customer records across applications.
+
+**WorkOS integration boundary:** KTL must be represented as a separately authorized company workspace/tenant with its own customer, employee, vehicle, outlet/division data, retention and administrator policy. A WorkOS user must not gain KTL access merely by having a Shivasha account. Cross-company access requires an explicit membership grant and server-side tenant authorization on every API/tool operation. No KTL localStorage or MongoDB records are imported, copied, queried, or modified by WorkOS in the current prototype.
+
+**Reuse rule:** treat the KTL repositories as legacy business-system sources to audit and integrate only through a reviewed, authenticated API adapter or an explicitly approved migration. Do not make Shivasha SQL the KTL production database by assumption; KTL's database/hosting decision remains separate and requires the relevant KTL authorization and migration/recovery plan.
+
+This is an architecture boundary and audit finding, not an implemented connector or migration.
