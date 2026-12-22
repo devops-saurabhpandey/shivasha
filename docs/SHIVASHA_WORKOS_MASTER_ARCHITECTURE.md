@@ -204,7 +204,7 @@ The first UI slice is tracked separately in PR #94 and remains a draft prototype
 The following exact-head checks were inspected; these are status observations, not approvals to merge:
 
 - Cloud SQL PR #22 (M3.7, `bebca0c`) has a completed **successful** `Rust Storage Foundation` workflow.
-- Cloud SQL PR #23 (M3.8, `3904642`) had a completed **failed** `Rust Storage Foundation` workflow. Its failed job was re-queued for a fresh attempt; the rerun was still queued at the time of this snapshot. The prior job log endpoint returned a missing-blob error, so the original failure cause is not established.
+- Cloud SQL PR #23 (M3.8, `3904642`) had a completed **failed** `Rust Storage Foundation` workflow. Its failed job was re-queued for a fresh attempt; the rerun also completed **failed**. Both original and rerun job-log endpoints returned missing-blob errors, so the failure cause is not established and must not be guessed.
 - Cloud SQL PR #23 is stacked on PR #22's feature branch; PR #22 itself is stacked on the M3.6 branch. Review and merge order must respect that dependency chain.
 - `shivasha-sql` PR #6 (shared storage acceptance adapter) has no workflow run exposed for the inspected head SHA. PR #7 (distribution ADR) is stacked on the adapter branch and remains a proposal.
 - KTL Daily Tasks PR #2 (employee authentication/access controls) and PR #3 (shared customer API) had cancelled workflow runs at the inspected head SHAs. PR #3 is stacked on PR #2's feature branch.
