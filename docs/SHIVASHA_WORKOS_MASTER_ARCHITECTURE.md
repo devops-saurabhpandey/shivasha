@@ -180,3 +180,21 @@ Build a WorkOS foundation vertical slice, not an all-at-once rewrite:
 - Inspect KTL-PVT-LTD- and nested KTL modules for schema overlap, personal data exposure and missing access control.
 - Inspect deployment configs, GitHub Actions, secret references and backup/restore procedures.
 - Confirm WorkOS is the company-work interface while the seven-app ecosystem and standalone Power BI product retain their boundaries unless explicitly revised.
+
+## 12. Initial WorkOS UI integration review (2026-12-22)
+
+The first UI slice is tracked separately in PR #94 and remains a draft prototype.
+
+- `src/WorkOS.jsx` is a client-only demonstration: the task planner is a deterministic local template, and tasks, approvals and activity are held in component memory. It does not call an AI model, backend, SQL engine or external messaging service.
+- The WorkOS entry is nested inside the existing authenticated `SocialApp` shell. The current shell still initializes its legacy API base (defaulting to the old Render URL when `VITE_API_URL` is absent) and sends its existing page-view request. The existing login flow also uses the legacy API. This is inherited app-shell behavior, not a WorkOS domain API, and it is not the approved owned-infrastructure target.
+- Therefore PR #94 is suitable only as a visual/prototype slice. Do not onboard company users or real company data through it. Before operational use, WorkOS must be mounted behind Shivasha-native identity/session and tenant policy, and the app shell's legacy external API/telemetry path must be separated or replaced for the owned-infrastructure environment.
+- The existing CI workflow runs the broad frontend build, prompt-library build and legacy MongoDB-backed server tests. The workflow branch filters were extended for architecture/feature review, but no workflow run or commit status was returned for the inspected heads at review time. Build/test status is **unverified**, not passed.
+- A local build could not be run in the current execution environment because GitHub could not be reached from the build container. This is an environment limitation, not evidence of a code failure.
+
+### Immediate next gates
+
+1. Obtain a successful frontend build and existing CI result for PR #94.
+2. Add focused WorkOS tests for local plan rendering, task/approval state and safe failure behavior.
+3. Define and implement the native identity/session and tenant-scoped WorkOS API contract before connecting any data.
+4. Remove or explicitly isolate legacy Render API and analytics calls from the owned-infrastructure WorkOS path.
+5. Reconcile Cloud SQL M3.1–M3.8 and the Rust SQL repository's contract ownership before selecting a production SQL runtime.
