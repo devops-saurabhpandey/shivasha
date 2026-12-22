@@ -230,3 +230,7 @@ Repository: `devops-saurabhpandey/shivasha-ciam-cloud-security`, Draft PR #1, he
 4. The adapter's SQL statements require SELECT/INSERT/UPDATE behavior and consistent response contracts from the private DB API. The code-level test suite uses mocked HTTP responses; it does not prove compatibility with the current native SQL engine or live API.
 
 **Decision:** reuse this CIAM work as the identity migration path, but do not merge, connect WorkOS to it, or onboard company users until the optional-claim data-preservation case is fixed, concurrency and CORS behavior are tested, the native OIDC persistence contract is implemented, and the private DB migration/restore gates pass.
+
+### Additional WorkOS shell exposure check
+
+The current WorkOS navigation entry is in the existing app shell's `free` navigation list and the component renders on the `active === "workos"` route. This is acceptable for a sample-only prototype, but it is not a company-role access boundary. Before operational rollout, WorkOS access must be decided by server-verified platform/app membership and tenant policy; hiding a menu item in React is not authorization.
