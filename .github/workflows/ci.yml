@@ -2,9 +2,9 @@ name: Shivasha CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, architecture/shivasha-workos-master]
   pull_request:
-    branches: [main, master]
+    branches: [main, master, architecture/shivasha-workos-master]
   workflow_dispatch:
 
 jobs:
