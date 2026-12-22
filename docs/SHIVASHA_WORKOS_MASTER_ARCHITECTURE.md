@@ -295,3 +295,14 @@ Cloud repository Draft PR #24 has been extended on branch `feature/workos-tenant
 **Compatibility requirement:** future WorkOS company-membership storage/repository must return membership records with an explicit immutable `subject` field. The existing CIAM app-membership API is app-scoped and does not yet implement this WorkOS company-membership contract. Do not wire the two together by assuming their schemas are interchangeable.
 
 **Status:** PR #24 remains Draft/open/unmerged. Authorization code is still not wired to HTTP routes, verified CIAM JWT middleware, membership persistence, audit events or Native Shivasha SQL. No company CRUD, live data, deployment or production access is enabled.
+
+
+## 19. Authorization CI follow-up (2026-12-22)
+
+For Cloud PR #24 at head `920bf357a68f0b2f3b75ff91878828cd361a2abf`:
+- GitHub Actions run #785 (run ID `51066452080`) initially completed **failed**.
+- The job-step endpoint returned an empty list and the log download again returned Azure `BlobNotFound`; the failure stage/root cause is not available.
+- The failed job was re-queued. At the latest check, the rerun was **queued**, so no new pass/fail result is yet available.
+- The six focused authorization tests passed in isolated Node v22.16.0 execution, but this does not substitute for the full repository workflow.
+
+**Gate:** keep PR #24 Draft. Do not merge or connect it to HTTP/CIAM/SQL until a fresh CI result has usable evidence, the subject-bound company-membership contract is implemented by a trusted adapter, and route-level negative tests exist.
