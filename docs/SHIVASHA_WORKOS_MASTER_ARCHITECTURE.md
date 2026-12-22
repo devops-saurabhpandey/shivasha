@@ -267,3 +267,15 @@ Read-only review of `devops-saurabhpandey/KTL-PVT-LTD-` Draft PR #1 confirms the
 **Reuse rule:** treat the KTL repositories as legacy business-system sources to audit and integrate only through a reviewed, authenticated API adapter or an explicitly approved migration. Do not make Shivasha SQL the KTL production database by assumption; KTL's database/hosting decision remains separate and requires the relevant KTL authorization and migration/recovery plan.
 
 This is an architecture boundary and audit finding, not an implemented connector or migration.
+
+## 17. WorkOS authorization foundation implementation (2026-12-22)
+
+A first isolated code foundation has been added in `devops-saurabhpandey/shivasha-secure-cloud-server`, Draft PR #24, branch `feature/workos-tenant-authorization-foundation`, head `09304fa5c6dcd8ab5b0eff4d384c66f676991361`.
+
+Implemented source files:
+- `server/workos/authorization.js`: fail-closed pure authorization functions for verified subject, active company membership, known role, department scope, explicit permission checks and company/department record predicates.
+- `test/workos-authorization.test.js`: tests for missing identity, suspended membership, unavailable membership, unknown role/permission and cross-company/department access.
+
+**Limitations:** these functions are not yet connected to Cloud HTTP routes, CIAM token verification, membership API, audit persistence or Shivasha SQL. They do not create users, companies, departments or employee records. They must receive membership data only from a future trusted server-side identity adapter. The PR was opened Draft; no CI run was returned for its exact head at this checkpoint. No merge, deployment, migration or real data access occurred.
+
+**Next gates:** independently inspect and execute the tests; wire verified CIAM claims and membership resolution; add API-level negative tests for every route; implement transactional organization/employee persistence only after the canonical Native Shivasha SQL engine provides the required transactions, constraints and recovery behavior.
