@@ -279,3 +279,19 @@ Implemented source files:
 **Limitations:** these functions are not yet connected to Cloud HTTP routes, CIAM token verification, membership API, audit persistence or Shivasha SQL. They do not create users, companies, departments or employee records. They must receive membership data only from a future trusted server-side identity adapter. The PR was opened Draft; no CI run was returned for its exact head at this checkpoint. No merge, deployment, migration or real data access occurred.
 
 **Next gates:** independently inspect and execute the tests; wire verified CIAM claims and membership resolution; add API-level negative tests for every route; implement transactional organization/employee persistence only after the canonical Native Shivasha SQL engine provides the required transactions, constraints and recovery behavior.
+
+
+## 18. Authorization foundation hardening checkpoint (2026-12-22)
+
+Cloud repository Draft PR #24 has been extended on branch `feature/workos-tenant-authorization-foundation`:
+- New head: `920bf357a68f0b2f3b75ff91878828cd361a2abf`.
+- Membership resolution now requires each active company membership to carry the same immutable `subject` as the server-verified identity. A membership for another subject is rejected.
+- Permission decisions derive from the server-side role-to-permission map; caller-supplied `scope.permissions` is no longer trusted.
+- Malformed scope objects and null/invalid inputs fail closed instead of throwing or accidentally widening record access.
+- Tests now cover subject mismatch, forged permissions and malformed scopes.
+
+**Validation evidence:** the six focused authorization tests passed in an isolated Node.js v22.16.0 run using the exact updated source and test contents. This is targeted local execution only; it does not validate the full repository test suite. GitHub Actions has not exposed a run for the new head yet. The earlier run at `09304fa5c6dcd8ab5b0eff4d384c66f676991361` failed, and its log download returned Azure `BlobNotFound`; the failure cause remains unknown.
+
+**Compatibility requirement:** future WorkOS company-membership storage/repository must return membership records with an explicit immutable `subject` field. The existing CIAM app-membership API is app-scoped and does not yet implement this WorkOS company-membership contract. Do not wire the two together by assuming their schemas are interchangeable.
+
+**Status:** PR #24 remains Draft/open/unmerged. Authorization code is still not wired to HTTP routes, verified CIAM JWT middleware, membership persistence, audit events or Native Shivasha SQL. No company CRUD, live data, deployment or production access is enabled.
