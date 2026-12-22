@@ -320,3 +320,18 @@ Cloud Draft PR #24 now rejects ambiguous membership state:
 **GitHub Actions:** run #786 for that exact head completed **failed**. The workflow job-step endpoint returned no step details and the log download returned Azure `BlobNotFound`; the failure stage and root cause remain unknown. Do not describe full CI as passed.
 
 **Next contract boundary:** WorkOS needs a distinct company-membership repository contract (subject, company, status, role, department scope). CIAM's existing `app_memberships` are app-scoped and are not interchangeable. Do not create company/employee CRUD or connect the authorization resolver to CIAM until the canonical Shivasha SQL schema and atomic membership operations are established.
+
+
+## 21. Tenant boundary added to authorization resolver (2026-12-22)
+
+Cloud PR #24 now requires an exact **tenant + company + verified subject** match for membership resolution and record access:
+- Missing or malformed tenant context returns `INVALID_TENANT`.
+- A membership in another tenant does not grant access even if its company ID matches.
+- Record predicates require both `tenantId` and `companyId` to match the resolved scope.
+- Tests cover same-company identifiers across different tenants, cross-tenant records, company isolation, duplicate grants and malformed department scope.
+
+**Targeted test result:** exact current authorization module and test suite were run with Node.js v22.16.0: 8 passed, 0 failed. This is local targeted verification only.
+
+**Full GitHub CI:** run #787 at head `75734a6176e837ef09998a6c305d158d481aab98` completed failed. GitHub returned no step details and the job log download again returned `BlobNotFound`; the failure cause remains unknown. Do not treat full repository CI as passed.
+
+**Remaining scope:** branch-level authorization and branch-scoped record predicates are not yet implemented. No API routes, CIAM company-membership adapter, persistence, audit-event integration or SQL wiring exists. Keep PR Draft and synthetic-only.
