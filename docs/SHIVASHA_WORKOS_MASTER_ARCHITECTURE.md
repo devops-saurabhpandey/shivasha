@@ -234,3 +234,23 @@ Repository: `devops-saurabhpandey/shivasha-ciam-cloud-security`, Draft PR #1, he
 ### Additional WorkOS shell exposure check
 
 The current WorkOS navigation entry is in the existing app shell's `free` navigation list and the component renders on the `active === "workos"` route. This is acceptable for a sample-only prototype, but it is not a company-role access boundary. Before operational rollout, WorkOS access must be decided by server-verified platform/app membership and tenant policy; hiding a menu item in React is not authorization.
+
+## 15. Follow-up implementation checkpoint (2026-12-22)
+
+### CIAM optional-claim preservation fix
+
+On `devops-saurabhpandey/shivasha-ciam-cloud-security`, Draft PR #1 branch `feature/shared-user-memberships`:
+- Commit `4585baea0da2026e03a6ec7c967b08f499a34c8c` changes identity sync so absent/blank optional email and username claims are not written as null over existing profile values. Existing display names are preserved unless absent and a verified name/username is available.
+- Commit `30707521c97581fe8571743a960cb6f4fb0c4034` adds regression tests for missing optional claims and selective updates.
+- PR remains Draft and unmerged. At the time of this checkpoint, no CI run or commit status was exposed for the new head; tests are therefore **not yet verified**. The prior successful CI run belongs to the earlier head and does not validate these commits.
+
+### M3.8 failure investigation status
+
+- Rechecked the failed Rust Storage Foundation run for PR #23 at head `3904642a402dfff3be8a2f758614a5528b3f02cb`.
+- GitHub reports the workflow/job failed, but the job-step endpoint returned no steps and the job-log download returns an Azure `BlobNotFound` 404. No compiler, formatter, Clippy or test output is available.
+- Reviewed the M3.8 workflow and changed Rust source files. The workflow intends to run `cargo fmt --all -- --check`, Clippy with warnings denied, workspace check and workspace tests. Source inspection alone cannot identify which stage failed; no root cause is asserted.
+- PR #23 remains open and unmerged. Do not merge it based on guesswork. Required next evidence is a fresh CI execution with retrievable logs or an equivalent reproducible Rust toolchain run.
+
+### WorkOS status remains unchanged
+
+PR #94 remains a Draft visual foundation, not an operational company automation system. The mobile UI still uses local demo state and inherits the existing app shell; native identity, tenant-scoped APIs, authorization, AI orchestration and real workflow execution remain unimplemented.
