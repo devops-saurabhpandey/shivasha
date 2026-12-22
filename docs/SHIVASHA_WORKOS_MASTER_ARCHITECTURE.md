@@ -198,3 +198,16 @@ The first UI slice is tracked separately in PR #94 and remains a draft prototype
 3. Define and implement the native identity/session and tenant-scoped WorkOS API contract before connecting any data.
 4. Remove or explicitly isolate legacy Render API and analytics calls from the owned-infrastructure WorkOS path.
 5. Reconcile Cloud SQL M3.1–M3.8 and the Rust SQL repository's contract ownership before selecting a production SQL runtime.
+
+## 13. Cross-repository PR and CI snapshot (2026-12-22)
+
+The following exact-head checks were inspected; these are status observations, not approvals to merge:
+
+- Cloud SQL PR #22 (M3.7, `bebca0c`) has a completed **successful** `Rust Storage Foundation` workflow.
+- Cloud SQL PR #23 (M3.8, `3904642`) had a completed **failed** `Rust Storage Foundation` workflow. Its failed job was re-queued for a fresh attempt; the rerun was still queued at the time of this snapshot. The prior job log endpoint returned a missing-blob error, so the original failure cause is not established.
+- Cloud SQL PR #23 is stacked on PR #22's feature branch; PR #22 itself is stacked on the M3.6 branch. Review and merge order must respect that dependency chain.
+- `shivasha-sql` PR #6 (shared storage acceptance adapter) has no workflow run exposed for the inspected head SHA. PR #7 (distribution ADR) is stacked on the adapter branch and remains a proposal.
+- KTL Daily Tasks PR #2 (employee authentication/access controls) and PR #3 (shared customer API) had cancelled workflow runs at the inspected head SHAs. PR #3 is stacked on PR #2's feature branch.
+- The inspected PRs had no submitted GitHub reviews returned by the review-list endpoint. A green CI result alone would not replace security review.
+
+**Decision:** do not merge or consume these changes as production-ready solely because a PR is open or marked mergeable. Resolve the M3.8 failure/rerun, restore reliable CI evidence for SQL contract and KTL branches, inspect exact diffs, and perform independent authorization/recovery review before integration.
