@@ -211,3 +211,22 @@ The following exact-head checks were inspected; these are status observations, n
 - The inspected PRs had no submitted GitHub reviews returned by the review-list endpoint. A green CI result alone would not replace security review.
 
 **Decision:** do not merge or consume these changes as production-ready solely because a PR is open or marked mergeable. Resolve the M3.8 failure/rerun, restore reliable CI evidence for SQL contract and KTL branches, inspect exact diffs, and perform independent authorization/recovery review before integration.
+
+## 14. CIAM source audit snapshot (2026-12-22)
+
+Repository: `devops-saurabhpandey/shivasha-ciam-cloud-security`, Draft PR #1, head `eb5bcf8`.
+
+- The CIAM API application-data repository has been changed to an authenticated private Shivasha DB HTTP adapter; the PR removes the PostgreSQL driver and legacy PostgreSQL Shared Core modules from the API runtime.
+- Exact inspected PR head `eb5bcf8` has a completed successful `CI` workflow (run 47085751661). This is CI evidence for the PR head, not live integration, migration, security approval or production readiness.
+- Keycloak remains the active identity provider and still persists its realm, credentials, MFA and SSO sessions in PostgreSQL. The PR explicitly documents this as transitional; do not call the whole identity stack Shivasha-native.
+- No live private DB endpoint, service token, verified migration, restore test, end-to-end SSO or production deployment is configured. Keep the PR draft and unmerged until its documented gates are satisfied.
+- The native OIDC evaluation names `oidc-provider` only as a proof-of-concept candidate, not an installed or approved production dependency. Its storage adapter needs atomic replay-detection insert-if-absent, compare-and-consume, refresh-token reuse protection and grant-wide revocation. The current single-writer DB prototype does not yet establish those contracts.
+
+### Source-level follow-up findings for CIAM PR #1
+
+1. In `api/src/shared-core-http.js`, `syncIdentity` updates the stored email and username with values derived from optional token claims. If either optional claim is absent, the current `|| null` mapping can overwrite an existing non-null profile field with null. Before real user onboarding, preserve existing values when claims are absent and add regression tests for partial claims.
+2. The CIAM API CORS origin callback calls `sharedCore.listApps()` for each cross-origin preflight/request. This makes browser-origin checks depend on a live database read on every such request and may add avoidable latency/load. Consider a bounded, versioned server-side cache with fail-closed expiry/invalidation before broad app rollout; do not turn DB outage into an allow-all fallback.
+3. Membership and profile adapter operations use multiple SQL requests rather than a demonstrated transaction/atomic domain operation. Unique constraints and conflict handling help, but concurrent grant/update and identity-sync behavior still needs concurrency tests against the real Shivasha SQL implementation.
+4. The adapter's SQL statements require SELECT/INSERT/UPDATE behavior and consistent response contracts from the private DB API. The code-level test suite uses mocked HTTP responses; it does not prove compatibility with the current native SQL engine or live API.
+
+**Decision:** reuse this CIAM work as the identity migration path, but do not merge, connect WorkOS to it, or onboard company users until the optional-claim data-preservation case is fixed, concurrency and CORS behavior are tested, the native OIDC persistence contract is implemented, and the private DB migration/restore gates pass.
