@@ -306,3 +306,17 @@ For Cloud PR #24 at head `920bf357a68f0b2f3b75ff91878828cd361a2abf`:
 - The six focused authorization tests passed in isolated Node v22.16.0 execution, but this does not substitute for the full repository workflow.
 
 **Gate:** keep PR #24 Draft. Do not merge or connect it to HTTP/CIAM/SQL until a fresh CI result has usable evidence, the subject-bound company-membership contract is implemented by a trusted adapter, and route-level negative tests exist.
+
+
+## 20. Membership ambiguity hardening (2026-12-22)
+
+Cloud Draft PR #24 now rejects ambiguous membership state:
+- Multiple rows for the same verified subject and company return `AMBIGUOUS_MEMBERSHIP`; the resolver no longer selects the first active row when conflicting grants exist.
+- A non-array department scope or any malformed department ID returns `INVALID_MEMBERSHIP_SCOPE`; invalid entries are not silently filtered into a potentially misleading scope.
+- Tests cover duplicate/conflicting memberships and malformed department scope.
+
+**Independent targeted validation:** the exact authorization module and test cases from head `6e8a884624fa389396be692eaa2df554f9f0d947` were executed in Node.js v22.16.0 using `node --test`: 6 tests passed, 0 failed. This is isolated targeted validation, not the repository-wide test suite.
+
+**GitHub Actions:** run #786 for that exact head completed **failed**. The workflow job-step endpoint returned no step details and the log download returned Azure `BlobNotFound`; the failure stage and root cause remain unknown. Do not describe full CI as passed.
+
+**Next contract boundary:** WorkOS needs a distinct company-membership repository contract (subject, company, status, role, department scope). CIAM's existing `app_memberships` are app-scoped and are not interchangeable. Do not create company/employee CRUD or connect the authorization resolver to CIAM until the canonical Shivasha SQL schema and atomic membership operations are established.
