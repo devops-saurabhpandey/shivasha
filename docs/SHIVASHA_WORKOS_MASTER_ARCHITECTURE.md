@@ -335,3 +335,19 @@ Cloud PR #24 now requires an exact **tenant + company + verified subject** match
 **Full GitHub CI:** run #787 at head `75734a6176e837ef09998a6c305d158d481aab98` completed failed. GitHub returned no step details and the job log download again returned `BlobNotFound`; the failure cause remains unknown. Do not treat full repository CI as passed.
 
 **Remaining scope:** branch-level authorization and branch-scoped record predicates are not yet implemented. No API routes, CIAM company-membership adapter, persistence, audit-event integration or SQL wiring exists. Keep PR Draft and synthetic-only.
+
+
+## 22. Branch-level authorization foundation (2026-12-22)
+
+Cloud PR #24 now extends the resolved scope to tenant, company, branch and department:
+- Membership records must supply valid branch and department ID arrays; malformed or missing arrays fail closed.
+- A requested branch must be present in the membership unless the server-resolved role is `company_admin`.
+- Non-admin record checks always enforce branch membership, even when the request filters only by department. This prevents a department-only query from crossing into an ungranted branch.
+- Company-admin access remains bounded by exact tenant and company.
+- Tests cover branch denial, malformed branch lists and the department-filter branch-escape case.
+
+**Targeted validation:** 8 tests passed, 0 failed using Node.js v22.16.0 `node --test` on the current authorization module/test suite. This is not full repository CI.
+
+**Current CI:** run #791 for head `d5476f05c65226f7e10b3b118255c57024879067` was queued at the last check; final result is not yet known.
+
+**Not implemented:** no branch/department membership persistence schema, trusted membership repository, CIAM integration, HTTP middleware/routes, audit-event write, or SQL transaction. Keep the PR Draft and use synthetic data only.
